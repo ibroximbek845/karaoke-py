@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Montserrat:wght@700;800;900&family=Poppins:wght@700;800&family=Inter:wght@600;800&display=swap" rel="stylesheet">
 
-  <style>
+  <link rel="stylesheet" href="./profile.css">\n  <style>
     body {
       background-color: #080a0f;
       color: #ffffff;
@@ -64,7 +64,12 @@
         <p class="text-[10px] text-emerald-400 font-bold">● 1M Viral 60 FPS Engine</p>
       </div>
     </div>
-    <div class="flex bg-gray-900 border border-gray-800 rounded-xl p-0.5 text-xs font-bold">
+
+    <button id="vsAccountBtn" type="button" aria-label="Profilga kirish">
+      <img id="vsAccountAvatar" alt="" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%23252d3b'/%3E%3Ccircle cx='50' cy='37' r='19' fill='%239ca3af'/%3E%3Cpath d='M15 95c3-23 17-34 35-34s32 11 35 34' fill='%239ca3af'/%3E%3C/svg%3E">
+      <span id="vsAccountLabel">Kirish</span>
+    </button>
+\n    <div class="flex bg-gray-900 border border-gray-800 rounded-xl p-0.5 text-xs font-bold">
       <button class="px-2.5 py-1 bg-rose-600 text-white rounded-lg shadow">UZ</button>
       <button class="px-2.5 py-1 text-gray-400">RU</button>
     </div>
@@ -246,7 +251,63 @@
     </button>
   </main>
 
-  <!-- Maxfiy Canvas 1080x1920 (Barqaror 60 FPS Render) -->
+
+  <div id="vsProfileModal" role="dialog" aria-modal="true" aria-label="VibeStudio profil">
+    <div id="vsProfilePanel">
+      <div class="flex items-center justify-between mb-4">
+        <div class="font-black text-base">VibeStudio Account</div>
+        <button id="vsCloseModal" class="text-gray-400 text-2xl leading-none" type="button" aria-label="Yopish">&times;</button>
+      </div>
+      <div id="vsConfigWarning" class="vs-hidden mb-3 rounded-xl border border-amber-700/60 bg-amber-950/30 p-3 text-xs text-amber-200">
+        Supabase hali sozlanmagan. README_PROFILE.md dagi sozlash bosqichlarini bajaring va supabase-config.js fayliga Project URL hamda anon key kiriting.
+      </div>
+      <div id="vsAuthView">
+        <p class="text-sm font-bold mb-3">Hisobingizga kiring yoki yangi profil yarating</p>
+        <button id="vsGoogleBtn" class="vs-action mb-3" type="button">Google bilan davom etish</button>
+        <div class="flex items-center gap-3 my-3 text-gray-500 text-[10px]"><span class="h-px bg-gray-700 flex-1"></span>YOKI GMAIL KODI<span class="h-px bg-gray-700 flex-1"></span></div>
+        <input id="vsEmail" class="vs-field mb-2" type="email" autocomplete="email" placeholder="Gmail manzilingiz">
+        <button id="vsSendCodeBtn" class="vs-action vs-secondary" type="button">Emailga kod yuborish</button>
+        <div id="vsOtpArea" class="vs-hidden mt-3">
+          <input id="vsOtp" class="vs-field mb-2" inputmode="numeric" maxlength="6" placeholder="6 xonali tasdiqlash kodi">
+          <button id="vsVerifyCodeBtn" class="vs-action" type="button">Kodni tasdiqlash</button>
+        </div>
+        <p class="vs-note mt-3">Google orqali kirish yoki Gmail’ga yuborilgan bir martalik kod bilan emailni tasdiqlash mumkin.</p>
+      </div>
+      <div id="vsProfileView" class="vs-hidden">
+        <div class="flex flex-col items-center text-center">
+          <img id="vsAvatarPreview" alt="Profil rasmi" src="">
+          <div id="vsDisplayName" class="font-black text-xl mt-3">Creator</div>
+          <div id="vsUsername" class="text-xs text-rose-300 mt-1">@creator</div>
+          <p id="vsBio" class="text-xs text-gray-400 mt-2"></p>
+        </div>
+        <div class="grid grid-cols-3 gap-2 mt-5">
+          <div class="vs-stat"><strong id="vsFollowers">0</strong><span>Obunachilar</span></div>
+          <div class="vs-stat"><strong id="vsFollowing">0</strong><span>Obunalar</span></div>
+          <div class="vs-stat"><strong id="vsLikes">0</strong><span>Layklar</span></div>
+        </div>
+        <div class="flex gap-2 mt-4">
+          <button id="vsEditProfile" class="vs-action vs-secondary flex-1" type="button">Profilni tahrirlash</button>
+          <button id="vsFollowBtn" class="vs-action flex-1 vs-hidden" type="button">Obuna bo‘lish</button>
+          <button id="vsLikeProfileBtn" class="vs-action vs-secondary flex-1 vs-hidden" type="button">♡ Layk</button>
+        </div>
+        <div id="vsEditFields" class="vs-hidden mt-4 space-y-2">
+          <label class="text-[10px] text-gray-400">Profil rasmi (maks. 2 MB)</label>
+          <input id="vsAvatarInput" class="vs-field" type="file" accept="image/png,image/jpeg,image/webp">
+          <input id="vsNameInput" class="vs-field" maxlength="40" placeholder="Ism / profil nomi">
+          <input id="vsUsernameInput" class="vs-field" maxlength="24" placeholder="username">
+          <textarea id="vsBioInput" class="vs-field" maxlength="160" rows="2" placeholder="O‘zingiz haqingizda"></textarea>
+          <button id="vsSaveProfile" class="vs-action" type="button">Saqlash</button>
+        </div>
+        <div class="mt-5 border-t border-gray-800 pt-4">
+          <label class="text-[10px] text-gray-400 block mb-2">Boshqa profilni username orqali topish</label>
+          <div class="flex gap-2"><input id="vsSearchInput" class="vs-field" placeholder="@username"><button id="vsSearchBtn" class="vs-action" style="width:auto;padding-inline:15px" type="button">Topish</button></div>
+        </div>
+        <button id="vsSignOutBtn" class="w-full text-xs text-gray-400 mt-5 py-2" type="button">Hisobdan chiqish</button>
+      </div>
+      <p id="vsStatus" class="mt-3 text-xs" role="status" aria-live="polite"></p>
+    </div>
+  </div>
+\n\n  <!-- Account feature is isolated from the existing karaoke renderer. -->\n  <script src="./supabase-config.js"></script>\n  <script type="module" src="./profile.js"></script>\n\n  <!-- Maxfiy Canvas 1080x1920 (Barqaror 60 FPS Render) -->
   <canvas id="renderCanvas" width="1080" height="1920" class="hidden"></canvas>
 
   <script>
