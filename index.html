@@ -265,15 +265,11 @@
       </div>
       <div id="vsAuthView">
         <p class="text-sm font-bold mb-3">Hisobingizga kiring yoki yangi profil yarating</p>
-        <button id="vsGoogleBtn" class="vs-action mb-3" type="button">Google bilan davom etish</button>
-        <div class="flex items-center gap-3 my-3 text-gray-500 text-[10px]"><span class="h-px bg-gray-700 flex-1"></span>YOKI GMAIL KODI<span class="h-px bg-gray-700 flex-1"></span></div>
-        <input id="vsEmail" class="vs-field mb-2" type="email" autocomplete="email" placeholder="Gmail manzilingiz">
-        <button id="vsSendCodeBtn" class="vs-action vs-secondary" type="button">Emailga kod yuborish</button>
-        <div id="vsOtpArea" class="vs-hidden mt-3">
-          <input id="vsOtp" class="vs-field mb-2" inputmode="numeric" maxlength="6" placeholder="6 xonali tasdiqlash kodi">
-          <button id="vsVerifyCodeBtn" class="vs-action" type="button">Kodni tasdiqlash</button>
-        </div>
-        <p class="vs-note mt-3">Google orqali kirish yoki Gmail’ga yuborilgan bir martalik kod bilan emailni tasdiqlash mumkin.</p>
+        <input id="vsEmail" class="vs-field mb-2" type="email" autocomplete="email" placeholder="Email manzilingiz">
+        <input id="vsPassword" class="vs-field mb-2" type="password" autocomplete="current-password" minlength="8" placeholder="Parol (kamida 8 belgi)">
+        <button id="vsLoginBtn" class="vs-action mb-2" type="button">Kirish</button>
+        <button id="vsSignupBtn" class="vs-action vs-secondary" type="button">Yangi hisob yaratish</button>
+        <p class="vs-note mt-3">Email va parol bilan ro‘yxatdan o‘ting yoki hisobingizga kiring. Parol kamida 8 belgidan iborat bo‘lsin.</p>
       </div>
       <div id="vsProfileView" class="vs-hidden">
         <div class="flex flex-col items-center text-center">
