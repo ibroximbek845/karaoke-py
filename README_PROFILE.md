@@ -1,36 +1,25 @@
-# VibeStudio Pro — account/profile setup
+# Karaoke creator accounts — setup and status
 
-The existing karaoke editor and local video rendering remain in `index.html`. The account feature is added as isolated files and a small header/modal include.
+## Already connected
+- Supabase project URL and browser-safe publishable key are configured in `supabase-config.js`.
+- The account tables, indexes, trigger, row-level security policies, grants and avatar bucket have been created in the connected Supabase project.
+- Existing karaoke rendering remains in `index.html`; profile code is isolated in `profile.js` and `profile.css`.
 
-## 1. Create a free Supabase project
-1. Create a project at https://supabase.com/dashboard.
-2. In Project Settings → API, copy the Project URL and the **anon/public** key.
-3. Put them into `supabase-config.js`. Never use the service_role key in browser code.
+## One-time provider settings still required
+These provider credentials cannot be generated from the repository or inferred from the Supabase project:
+1. **Google OAuth:** create a Web OAuth client in Google Cloud Console. Add Supabase's callback URL (`https://povwuvbekhvmjxjmnfqv.supabase.co/auth/v1/callback`) as an authorized redirect URI, then add the Google Client ID and Client Secret in Supabase → Authentication → Providers → Google.
+2. **Allowed site redirect:** add the exact deployed site URL to Supabase → Authentication → URL Configuration (Site URL and Redirect URLs). The repository currently does not expose a verified Pages deployment URL.
+3. **Email OTP delivery:** Supabase's built-in SMTP is restricted to project-team email addresses and is not intended for public production signups. Configure a custom SMTP provider to send OTP codes to arbitrary Gmail addresses. Do not put SMTP credentials in this public repository.
 
-## 2. Create the database
-1. Open Supabase → SQL Editor.
-2. Paste and run all of `supabase-schema.sql`.
+## Features in this first profile version
+- Google OAuth and email OTP code sign-in (after provider setup).
+- Edit display name, unique username, bio and avatar.
+- Follow/unfollow accounts; show follower and following totals.
+- Profile-like counter.
 
-This creates profiles, follows, profile likes, row-level security policies, and a public avatar bucket.
+**Important:** The displayed likes count is likes received on the profile, not likes on individual exported videos. Videos are still rendered locally and are not published as online records, so video-specific likes need a later publishing feature.
 
-## 3. Enable Google login
-1. In Google Cloud Console create an OAuth Client ID (Web application).
-2. Add the Supabase callback URL shown in Supabase → Authentication → Providers → Google to the Google OAuth Authorized redirect URIs.
-3. Paste the Google Client ID and Client Secret into Supabase → Authentication → Providers → Google and enable the provider.
-4. In Supabase → Authentication → URL Configuration, add the deployed GitHub Pages site URL to Site URL and Redirect URLs.
-
-## 4. Enable 6-digit Gmail codes
-1. In Supabase → Authentication → Providers → Email, enable email sign-in.
-2. In Authentication → Email Templates, edit the Magic Link template to show the one-time code using `{{ .Token }}` (not only the confirmation URL).
-3. The UI asks for a six-digit code and verifies it with Supabase Auth.
-
-Supabase's built-in email sender has rate limits; production use may require configuring a custom SMTP provider. Google OAuth and email OTP are separate sign-in methods.
-
-## 5. Deploy
-Commit/push the repository to GitHub Pages as usual. No Render server is needed for these account/profile operations.
-
-## Current feature scope / important note
-- Users can sign in with Google or a 6-digit email OTP, edit their display name, unique username, bio and avatar, follow/unfollow accounts, and like a profile.
-- Follower, following and received profile-like counts are read from the database.
-- **The current karaoke app creates videos locally and does not publish video records online.** Therefore this first version's "Layklar" counter is likes received on the user's profile, not likes on individual exported videos. Per-video likes require a video publishing/storage feature later.
-- If the Supabase URL/key are not configured, the existing editor continues to work normally; only account sign-in remains unavailable.
+## Security notes
+- Only the Supabase publishable key is in browser code. Never commit a secret/service-role key.
+- Public profile data is readable; profile updates and follows/likes are restricted by RLS to the signed-in owner.
+- The new-user trigger function is in the non-exposed `private` schema and has execute privileges revoked from public roles.
