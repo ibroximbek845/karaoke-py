@@ -77,7 +77,7 @@
     </div>
   </header>
 
-  <main class="p-4 space-y-5 max-w-md mx-auto">
+  <main id="editorPage" class="p-4 space-y-5 max-w-md mx-auto">
 
     <!-- 1. AUDIO YUKLASH VA IJROCHI -->
     <section class="bg-[#121620] border border-gray-800/80 rounded-2xl p-4 shadow-xl space-y-4">
@@ -254,58 +254,71 @@
   </main>
 
 
-  <div id="vsProfileModal" role="dialog" aria-modal="true" aria-label="VibeStudio profil">
-    <div id="vsProfilePanel">
-      <div class="flex items-center justify-between mb-4">
-        <div class="font-black text-base">VibeStudio Account</div>
-        <button id="vsCloseModal" class="text-gray-400 text-2xl leading-none" type="button" aria-label="Yopish">&times;</button>
-      </div>
-      <div id="vsConfigWarning" class="vs-hidden mb-3 rounded-xl border border-amber-700/60 bg-amber-950/30 p-3 text-xs text-amber-200">
-        Supabase hali sozlanmagan. README_PROFILE.md dagi sozlash bosqichlarini bajaring va supabase-config.js fayliga Project URL hamda anon key kiriting.
-      </div>
-      <div id="vsAuthView">
-        <p class="text-sm font-bold mb-3">Hisobingizga kiring yoki yangi profil yarating</p>
-        <input id="vsEmail" class="vs-field mb-2" type="email" autocomplete="email" placeholder="Email manzilingiz">
-        <input id="vsPassword" class="vs-field mb-2" type="password" autocomplete="current-password" minlength="8" placeholder="Parol (kamida 8 belgi)">
-        <button id="vsLoginBtn" class="vs-action mb-2" type="button">Kirish</button>
-        <button id="vsSignupBtn" class="vs-action vs-secondary" type="button">Yangi hisob yaratish</button>
-        <p class="vs-note mt-3">Email va parol bilan ro‘yxatdan o‘ting yoki hisobingizga kiring. Parol kamida 8 belgidan iborat bo‘lsin.</p>
-      </div>
-      <div id="vsProfileView" class="vs-hidden">
-        <div class="flex flex-col items-center text-center">
-          <img id="vsAvatarPreview" alt="Profil rasmi" src="">
-          <div id="vsDisplayName" class="font-black text-xl mt-3">Creator</div>
-          <div id="vsUsername" class="text-xs text-rose-300 mt-1">@creator</div>
-          <p id="vsBio" class="text-xs text-gray-400 mt-2"></p>
-        </div>
-        <div class="grid grid-cols-3 gap-2 mt-5">
-          <div class="vs-stat"><strong id="vsFollowers">0</strong><span>Obunachilar</span></div>
-          <div class="vs-stat"><strong id="vsFollowing">0</strong><span>Obunalar</span></div>
-          <div class="vs-stat"><strong id="vsLikes">0</strong><span>Layklar</span></div>
-        </div>
-        <div class="flex gap-2 mt-4">
-          <button id="vsEditProfile" class="vs-action vs-secondary flex-1" type="button">Profilni tahrirlash</button>
-          <button id="vsFollowBtn" class="vs-action flex-1 vs-hidden" type="button">Obuna bo‘lish</button>
-          <button id="vsLikeProfileBtn" class="vs-action vs-secondary flex-1 vs-hidden" type="button">♡ Layk</button>
-        </div>
-        <div id="vsEditFields" class="vs-hidden mt-4 space-y-2">
-          <label class="text-[10px] text-gray-400">Profil rasmi (maks. 2 MB)</label>
-          <input id="vsAvatarInput" class="vs-field" type="file" accept="image/png,image/jpeg,image/webp">
-          <input id="vsNameInput" class="vs-field" maxlength="40" placeholder="Ism / profil nomi">
-          <input id="vsUsernameInput" class="vs-field" maxlength="24" placeholder="username">
-          <textarea id="vsBioInput" class="vs-field" maxlength="160" rows="2" placeholder="O‘zingiz haqingizda"></textarea>
-          <button id="vsSaveProfile" class="vs-action" type="button">Saqlash</button>
-        </div>
-        <div class="mt-5 border-t border-gray-800 pt-4">
-          <label class="text-[10px] text-gray-400 block mb-2">Boshqa profilni username orqali topish</label>
-          <div class="flex gap-2"><input id="vsSearchInput" class="vs-field" placeholder="@username"><button id="vsSearchBtn" class="vs-action" style="width:auto;padding-inline:15px" type="button">Topish</button></div>
-        </div>
-        <button id="vsSignOutBtn" class="w-full text-xs text-gray-400 mt-5 py-2" type="button">Hisobdan chiqish</button>
-      </div>
-      <p id="vsStatus" class="mt-3 text-xs" role="status" aria-live="polite"></p>
+  <section id="profilePage" class="vs-page vs-hidden" aria-label="Profil sahifasi">
+    <div class="vs-page-head">
+      <div><span class="vs-eyebrow">VIBESTUDIO CREATOR</span><h2>Profil markazi</h2><p>Ijodingiz va hamjamiyatingiz bir joyda</p></div>
+      <div class="vs-page-mark">V</div>
     </div>
-  </div>
-
+    <div id="vsConfigWarning" class="vs-warning vs-hidden">Supabase sozlamasini tekshiring: loyiha URL va public key kerak.</div>
+    <div id="vsAuthView" class="vs-auth-card">
+      <div class="vs-auth-tabs"><button id="vsShowLogin" class="active" type="button">Kirish</button><button id="vsShowSignup" type="button">Yangi hisob</button></div>
+      <div id="vsLoginForm">
+        <h3>Qaytganingizdan xursandmiz</h3><p class="vs-subtitle">Mavjud akkauntingizga kiring.</p>
+        <label class="vs-label" for="vsEmail">Email manzili</label><input id="vsEmail" class="vs-field" type="email" autocomplete="email" placeholder="name@gmail.com">
+        <label class="vs-label" for="vsPassword">Parol</label>
+        <div class="vs-password-wrap"><input id="vsPassword" class="vs-field" type="password" autocomplete="current-password" placeholder="Parolingiz"><button class="vs-eye" type="button" data-toggle-password="vsPassword" aria-label="Parolni ko‘rsatish">◉</button></div>
+        <button id="vsLoginBtn" class="vs-action" type="button">Akkauntga kirish <span>→</span></button>
+        <p class="vs-switch-note">Akkauntingiz yo‘qmi? <button id="vsInlineSignup" type="button">Ro‘yxatdan o‘ting</button></p>
+      </div>
+      <div id="vsSignupForm" class="vs-hidden">
+        <h3>O‘z profilingizni yarating</h3><p class="vs-subtitle">Creator hamjamiyatiga qo‘shiling.</p>
+        <label class="vs-label" for="vsSignupEmail">Gmail yoki email</label><input id="vsSignupEmail" class="vs-field" type="email" autocomplete="email" placeholder="name@gmail.com">
+        <label class="vs-label" for="vsSignupPassword">Parol (kamida 8 belgi)</label>
+        <div class="vs-password-wrap"><input id="vsSignupPassword" class="vs-field" type="password" autocomplete="new-password" minlength="8" placeholder="Yangi parol"><button class="vs-eye" type="button" data-toggle-password="vsSignupPassword" aria-label="Parolni ko‘rsatish">◉</button></div>
+        <label class="vs-label" for="vsSignupName">Profil nomi</label><input id="vsSignupName" class="vs-field" maxlength="40" placeholder="Masalan: Ibroxim">
+        <label class="vs-label" for="vsSignupUsername">Username</label><input id="vsSignupUsername" class="vs-field" maxlength="24" placeholder="masalan: ibroxim_01">
+        <button id="vsSignupBtn" class="vs-action" type="button">Hisob yaratish <span>→</span></button>
+        <p class="vs-switch-note">Akkauntingiz bormi? <button id="vsInlineLogin" type="button">Kirish</button></p>
+      </div>
+      <div id="vsOtpArea" class="vs-hidden vs-otp-box">
+        <h3>Emailni tasdiqlang</h3><p class="vs-subtitle">Emailingizga kelgan tasdiqlash kodini kiriting.</p>
+        <input id="vsOtp" class="vs-field" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="Tasdiqlash kodi">
+        <button id="vsVerifyOtp" class="vs-action" type="button">Emailni tasdiqlash</button>
+      </div>
+      <p id="vsStatus" class="vs-status" role="status" aria-live="polite"></p>
+    </div>
+    <div id="vsProfileView" class="vs-hidden">
+      <div class="vs-profile-card">
+        <div class="vs-cover"></div>
+        <div class="vs-profile-main">
+          <img id="vsAvatarPreview" alt="Profil rasmi" src="">
+          <div class="vs-profile-title"><h3 id="vsDisplayName">Creator</h3><span id="vsUsername">@creator</span></div>
+          <p id="vsBio">Hali bio yozilmagan.</p>
+          <div class="vs-stats">
+            <div><strong id="vsFollowers">0</strong><span>Obunachi</span></div><div><strong id="vsFollowing">0</strong><span>Obuna</span></div><div><strong id="vsLikes">0</strong><span>Layk</span></div>
+          </div>
+          <div class="vs-profile-actions"><button id="vsEditProfile" class="vs-action vs-secondary" type="button">Profilni tahrirlash</button><button id="vsFollowBtn" class="vs-action vs-hidden" type="button">Obuna bo‘lish</button><button id="vsLikeProfileBtn" class="vs-action vs-secondary vs-hidden" type="button">♡ Layk</button></div>
+        </div>
+      </div>
+      <div id="vsEditFields" class="vs-edit-card vs-hidden">
+        <h3>Profil ma’lumotlari</h3><label class="vs-label">Profil rasmi</label><input id="vsAvatarInput" class="vs-field" type="file" accept="image/png,image/jpeg,image/webp">
+        <label class="vs-label">Ism</label><input id="vsNameInput" class="vs-field" maxlength="40" placeholder="Profil nomi">
+        <label class="vs-label">Username</label><input id="vsUsernameInput" class="vs-field" maxlength="24" placeholder="username">
+        <label class="vs-label">Bio</label><textarea id="vsBioInput" class="vs-field" maxlength="160" rows="3" placeholder="O‘zingiz haqingizda"></textarea>
+        <button id="vsSaveProfile" class="vs-action" type="button">O‘zgarishlarni saqlash</button>
+      </div>
+      <div class="vs-edit-card vs-discover-card">
+        <h3>Creator topish</h3><p class="vs-subtitle">Username orqali boshqa profillarni toping.</p>
+        <div class="vs-search-row"><input id="vsSearchInput" class="vs-field" placeholder="@username"><button id="vsSearchBtn" type="button">Topish</button></div>
+      </div>
+      <button id="vsSignOutBtn" class="vs-logout" type="button">Hisobdan chiqish</button>
+      <p id="vsProfileStatus" class="vs-status" role="status" aria-live="polite"></p>
+    </div>
+  </section>
+  <nav id="vsBottomNav" class="vs-bottom-nav" aria-label="Asosiy navigatsiya">
+    <button id="vsHomeNav" class="active" type="button"><span>⌂</span><small>Studio</small></button>
+    <button id="vsProfileNav" type="button"><span>◉</span><small>Profil</small></button>
+  </nav>
 
   <!-- Account feature is isolated from the existing karaoke renderer. -->
   <script src="./supabase-config.js"></script>
