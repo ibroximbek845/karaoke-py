@@ -141,36 +141,33 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.102.0";
   $("vsCloseModal").addEventListener("click", hide);
   modal.addEventListener("click", (event) => { if (event.target === modal) hide(); });
 
-  $("vsGoogleBtn").addEventListener("click", async () => {
-    if (!supabase) return setStatus("Avval Supabase sozlamalarini to‘ldirish kerak.", true);
-    const { error } = await supabase.auth.signInWithOAuth({
-      provider:"google",
-      options:{ redirectTo: window.location.href.split("#")[0] }
-    });
-    if (error) setStatus(error.message, true);
-  });
-
-  $("vsSendCodeBtn").addEventListener("click", async () => {
-    if (!supabase) return setStatus("Avval Supabase sozlamalarini to‘ldirish kerak.", true);
+  async function emailPasswordAuth(mode) {
+    if (!supabase) return setStatus("Supabase sozlanmagan.", true);
     const email = $("vsEmail").value.trim();
-    if (!email) return setStatus("Gmail manzilingizni kiriting.", true);
-    const { error } = await supabase.auth.signInWithOtp({
-      email,
-      options:{ shouldCreateUser:true, data:{ name: email.split("@")[0] } }
-    });
-    if (error) return setStatus(error.message, true);
-    $("vsOtpArea").classList.remove("vs-hidden");
-    setStatus("Emailga 6 xonali kod yuborildi. Kodni kiriting.");
-  });
+    const password = $("vsPassword").value;
+    if (!email) return setStatus("Email manzilingizni kiriting.", true);
+    if (password.length < 8) return setStatus("Parol kamida 8 belgidan iborat bo‘lsin.", true);
+    let result;
+    if (mode === "signup") {
+      result = await supabase.auth.signUp({
+        email,
+        password,
+        options: { data: { name: email.split("@")[0] } }
+      });
+      if (result.error) return setStatus(result.error.message, true);
+      if (!result.data.session) {
+        return setStatus("Hisob yaratildi. Email tasdiqlash talab qilinsa, Supabase Auth sozlamasida email confirmation yoqilgan bo‘lishi mumkin. Tasdiqlash xati uchun SMTP kerak.", true);
+      }
+      setStatus("Hisob yaratildi!");
+    } else {
+      result = await supabase.auth.signInWithPassword({ email, password });
+      if (result.error) return setStatus(result.error.message, true);
+      setStatus("Muvaffaqiyatli kirdingiz!");
+    }
+  }
 
-  $("vsVerifyCodeBtn").addEventListener("click", async () => {
-    const email = $("vsEmail").value.trim();
-    const token = $("vsOtp").value.trim();
-    if (!email || !/^\d{6}$/.test(token)) return setStatus("Email va 6 xonali kodni to‘g‘ri kiriting.", true);
-    const { error } = await supabase.auth.verifyOtp({ email, token, type:"email" });
-    if (error) return setStatus(error.message, true);
-    setStatus("Email tasdiqlandi!");
-  });
+  $("vsLoginBtn").addEventListener("click", () => emailPasswordAuth("login").catch(error => setStatus(error.message, true)));
+  $("vsSignupBtn").addEventListener("click", () => emailPasswordAuth("signup").catch(error => setStatus(error.message, true)));
 
   $("vsEditProfile").addEventListener("click", () => {
     $("vsEditFields").classList.toggle("vs-hidden");
