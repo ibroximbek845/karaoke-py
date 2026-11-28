@@ -28,7 +28,6 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.102.0";
   function setSignedOutView() {
     $("vsAuthView").classList.remove("vs-hidden");
     $("vsProfileView").classList.add("vs-hidden");
-    $("vsGoogleBtn").disabled = false;
     $("vsAccountLabel").textContent = "Kirish";
     $("vsAccountAvatar").src = fallbackAvatar;
   }
