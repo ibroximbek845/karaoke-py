@@ -9,7 +9,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Montserrat:wght@700;800;900&family=Poppins:wght@700;800&family=Inter:wght@600;800&display=swap" rel="stylesheet">
 
-  <link rel="stylesheet" href="./profile.css">\n  <style>
+  <link rel="stylesheet" href="./profile.css">
+  <style>
     body {
       background-color: #080a0f;
       color: #ffffff;
@@ -69,7 +70,8 @@
       <img id="vsAccountAvatar" alt="" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%23252d3b'/%3E%3Ccircle cx='50' cy='37' r='19' fill='%239ca3af'/%3E%3Cpath d='M15 95c3-23 17-34 35-34s32 11 35 34' fill='%239ca3af'/%3E%3C/svg%3E">
       <span id="vsAccountLabel">Kirish</span>
     </button>
-\n    <div class="flex bg-gray-900 border border-gray-800 rounded-xl p-0.5 text-xs font-bold">
+
+    <div class="flex bg-gray-900 border border-gray-800 rounded-xl p-0.5 text-xs font-bold">
       <button class="px-2.5 py-1 bg-rose-600 text-white rounded-lg shadow">UZ</button>
       <button class="px-2.5 py-1 text-gray-400">RU</button>
     </div>
@@ -307,7 +309,13 @@
       <p id="vsStatus" class="mt-3 text-xs" role="status" aria-live="polite"></p>
     </div>
   </div>
-\n\n  <!-- Account feature is isolated from the existing karaoke renderer. -->\n  <script src="./supabase-config.js"></script>\n  <script type="module" src="./profile.js"></script>\n\n  <!-- Maxfiy Canvas 1080x1920 (Barqaror 60 FPS Render) -->
+
+
+  <!-- Account feature is isolated from the existing karaoke renderer. -->
+  <script src="./supabase-config.js"></script>
+  <script type="module" src="./profile.js"></script>
+
+  <!-- Maxfiy Canvas 1080x1920 (Barqaror 60 FPS Render) -->
   <canvas id="renderCanvas" width="1080" height="1920" class="hidden"></canvas>
 
   <script>
@@ -415,7 +423,8 @@
     prepLyricsBtn.addEventListener('click', () => {
       const text = rawLyrics.value.trim();
       if (!text) return alert("Iltimos, so‘zlarni kiriting!");
-      const lines = text.split('\n').map(l => l.trim()).filter(l => l.length > 0);
+      const lines = text.split('
+').map(l => l.trim()).filter(l => l.length > 0);
       lyrics = lines.map(line => ({ text: line, time: null }));
       activeIndex = 0;
       smoothIndex = 0;
