@@ -1,4 +1,4 @@
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.102.0";
 
 (() => {
   const url = window.VIBESTUDIO_SUPABASE_URL;
