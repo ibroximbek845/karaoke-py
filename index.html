@@ -410,8 +410,7 @@
     prepLyricsBtn.addEventListener('click', () => {
       const text = rawLyrics.value.trim();
       if (!text) return alert("Iltimos, so‘zlarni kiriting!");
-      const lines = text.split('
-').map(l => l.trim()).filter(l => l.length > 0);
+      const lines = text.split(/\r?\n/).map(l => l.trim()).filter(l => l.length > 0);
       lyrics = lines.map(line => ({ text: line, time: null }));
       activeIndex = 0;
       smoothIndex = 0;
