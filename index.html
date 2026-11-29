@@ -567,9 +567,16 @@
       downloadReady.classList.add('hidden');
       progressBar.style.width = '0%';
 
-      renderCanvas.width = 1080;
-      renderCanvas.height = 1920;
-      const ctx = renderCanvas.getContext('2d');
+      // Android telefonlarda 1080x1920@60fps juda og'ir. 720x1280@30fps
+      // TikTok uchun yetarli sifat beradi va har kadrdagi yukni keskin kamaytiradi.
+      const OUTPUT_WIDTH = 720;
+      const OUTPUT_HEIGHT = 1280;
+      const LOGICAL_SCALE = 2 / 3;
+      const OUTPUT_FPS = 30;
+      renderCanvas.width = OUTPUT_WIDTH;
+      renderCanvas.height = OUTPUT_HEIGHT;
+      const ctx = renderCanvas.getContext('2d', { alpha: false });
+      ctx.scale(LOGICAL_SCALE, LOGICAL_SCALE);
 
       const validTimes = lyrics.map(l => parseFloat(l.time)).filter(t => !isNaN(t));
       const lastLyricTime = Math.max(...validTimes);
@@ -601,7 +608,7 @@
         return alert('Ovoz tizimini ishga tushirib bo‘lmadi. Sahifani yangilab, faylni qayta tanlang.');
       }
 
-      const canvasStream = renderCanvas.captureStream(60);
+      const canvasStream = renderCanvas.captureStream(OUTPUT_FPS);
       const combinedStream = new MediaStream([
         ...canvasStream.getVideoTracks(),
         ...mediaRecordDestination.stream.getAudioTracks()
@@ -703,9 +710,8 @@
       }
 
       let isFinished = false;
-      let smoothScrollY = 0;
       let lastProgressSecond = -1;
-      let lastFrameTimestamp = 0;
+      let lastDrawTimestamp = 0;
 
       // Og'ir hisob-kitoblarni har kadrda emas, render boshlanishidan oldin bajaramiz.
       await document.fonts.ready;
@@ -755,19 +761,45 @@
       const lyricLineHeight = commonFontPx * 1.2;
       const lyricRowSpacing = Math.max(150, lyricLineHeight * 2 + 28);
 
-      const cachedGradient = !bgImageObj
-        ? (() => {
-            const g = ctx.createRadialGradient(540, 960, 100, 540, 960, 1000);
-            g.addColorStop(0, selectedBgColor);
-            g.addColorStop(1, "#171923");
-            return g;
-          })()
-        : null;
+      // Fonni bir marta alohida 1080x1920 canvasga tayyorlaymiz.
+      // Har kadrda katta rasmni qayta masshtablash o'rniga tayyor fonni chizamiz.
+      const backgroundCanvas = document.createElement('canvas');
+      backgroundCanvas.width = 1080;
+      backgroundCanvas.height = 1920;
+      const backgroundCtx = backgroundCanvas.getContext('2d', { alpha: false });
+      if (bgImageObj) {
+        backgroundCtx.drawImage(bgImageObj, 0, 0, 1080, 1920);
+        backgroundCtx.fillStyle = 'rgba(0,0,0,' + (1 - bgImageVisibility) + ')';
+        backgroundCtx.fillRect(0, 0, 1080, 1920);
+      } else {
+        const backgroundGradient = backgroundCtx.createRadialGradient(540, 960, 100, 540, 960, 1000);
+        backgroundGradient.addColorStop(0, selectedBgColor);
+        backgroundGradient.addColorStop(1, "#171923");
+        backgroundCtx.fillStyle = backgroundGradient;
+        backgroundCtx.fillRect(0, 0, 1080, 1920);
+      }
+
+      // Sinxronlangan vaqtlar bir marta olinadi; faol satr binary search bilan topiladi.
+      const lyricTimes = lyrics.map(item => Number(item.time));
+      function findActiveLyricIndex(time) {
+        let low = 0;
+        let high = lyricTimes.length;
+        while (low < high) {
+          const mid = (low + high) >>> 1;
+          if (lyricTimes[mid] <= time) low = mid + 1;
+          else high = mid;
+        }
+        return Math.max(0, low - 1);
+      }
 
       function drawFrame(timestamp = performance.now()) {
         if (isFinished) return;
-        const frameDelta = lastFrameTimestamp ? Math.min(50, timestamp - lastFrameTimestamp) : 16.67;
-        lastFrameTimestamp = timestamp;
+        // Telefon 30 FPSdan tez chizishga majburlanmaydi.
+        if (lastDrawTimestamp && timestamp - lastDrawTimestamp < (1000 / OUTPUT_FPS) - 1) {
+          requestAnimationFrame(drawFrame);
+          return;
+        }
+        lastDrawTimestamp = timestamp;
 
         if (audio.currentTime >= endCutTime || audio.ended) {
           isFinished = true;
@@ -791,15 +823,8 @@
           progressText.innerText = `⏳ 60 FPS Yozilmoqda: ${currSec}s / ${totalSec}s (Ekranni yopmang)`;
         }
 
-        // 1. DUXOBA FON (Vignette Radial Gradient - Monotonlikni yo'qotadi)
-        if (bgImageObj) {
-          ctx.drawImage(bgImageObj, 0, 0, 1080, 1920);
-          ctx.fillStyle = 'rgba(0,0,0,' + (1 - bgImageVisibility) + ')';
-          ctx.fillRect(0, 0, 1080, 1920);
-        } else {
-          ctx.fillStyle = cachedGradient;
-          ctx.fillRect(0, 0, 1080, 1920);
-        }
+        // 1. Oldindan tayyorlangan fon — har kadrda qayta hisoblanmaydi.
+        ctx.drawImage(backgroundCanvas, 0, 0);
 
         // 2. TREK NOMI VA IJROCHI (Apple Music Spotify uslubi)
         ctx.fillStyle = "#ffffff";
@@ -819,26 +844,32 @@
           ctx.fillRect(100 + (titleWidth) + 24 + (b * 10), 282 - barH, 5, barH);
         }
 
-        // 3. FAOL SATRNI ANIKLASH
-        let curIdx = 0;
-        for (let i = 0; i < lyrics.length; i++) {
-          if (lyrics[i].time !== null && audio.currentTime >= lyrics[i].time) {
-            curIdx = i;
+        // 3. FAOL SATR: vaqtlar bo'yicha binary search — barcha satrlarni
+        // har kadrda boshidan tekshirish shart emas.
+        const curIdx = findActiveLyricIndex(audio.currentTime);
+
+        // Satrlar orasidagi siljish audio vaqtiga to'g'ridan-to'g'ri bog'langan.
+        // Shu sababli FPS tushib qolsa ham keyingi kadr to'g'ri joydan davom etadi.
+        let scrollPosition = curIdx;
+        if (curIdx < lyrics.length - 1) {
+          const currentLineTime = lyricTimes[curIdx];
+          const nextLineTime = lyricTimes[curIdx + 1];
+          const interval = nextLineTime - currentLineTime;
+          if (interval > 0) {
+            const lineProgress = Math.max(0, Math.min(1,
+              (audio.currentTime - currentLineTime) / interval
+            ));
+            scrollPosition += lineProgress;
           }
         }
+        const scrollY = scrollPosition * lyricRowSpacing;
 
-        // SILLIQ LERP SCROLLING — oldingi vaqt/sinxronlash mexanizmi saqlanadi
-        const targetScrollY = curIdx * lyricRowSpacing;
-        // Kadr tezligiga bog‘liq bo‘lmagan silliq animatsiya: FPS tushsa ham sakramaydi.
-        const easing = 1 - Math.exp(-frameDelta / 115);
-        smoothScrollY += (targetScrollY - smoothScrollY) * easing;
-
-        // Faqat ekranda ko‘rinadigan satrlarni chizamiz — uzun qo‘shiqlarda qotish kamayadi.
-        const firstVisible = Math.max(0, Math.floor((smoothScrollY + 400 - yBase) / lyricRowSpacing) - 1);
-        const lastVisible = Math.min(lyrics.length, Math.ceil((smoothScrollY + 1720 - yBase) / lyricRowSpacing) + 2);
+        // Faqat ekranda ko'rinadigan satrlarni chizamiz.
+        const firstVisible = Math.max(0, Math.floor((scrollY + 400 - yBase) / lyricRowSpacing) - 1);
+        const lastVisible = Math.min(lyrics.length, Math.ceil((scrollY + 1720 - yBase) / lyricRowSpacing) + 2);
         for (let idx = firstVisible; idx < lastVisible; idx++) {
           const item = lyrics[idx];
-          const itemTargetY = yBase + (idx * lyricRowSpacing) - smoothScrollY;
+          const itemTargetY = yBase + (idx * lyricRowSpacing) - scrollY;
           if (itemTargetY > 400 && itemTargetY < 1720) {
             const active = idx === curIdx;
             const lines = lyricLayouts[idx];
