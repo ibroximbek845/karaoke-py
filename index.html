@@ -567,16 +567,19 @@
       downloadReady.classList.add('hidden');
       progressBar.style.width = '0%';
 
-      // Android telefonlarda 1080x1920@60fps juda og'ir. 720x1280@30fps
-      // TikTok uchun yetarli sifat beradi va har kadrdagi yukni keskin kamaytiradi.
-      const OUTPUT_WIDTH = 720;
-      const OUTPUT_HEIGHT = 1280;
-      const LOGICAL_SCALE = 2 / 3;
+      // Full HD vertikal eksport: 1080x1920, 30 FPS.
+      // 30 FPS telefon yukini nazorat qiladi, 1080p esa matnni tiniq saqlaydi.
+      const OUTPUT_WIDTH = 1080;
+      const OUTPUT_HEIGHT = 1920;
       const OUTPUT_FPS = 30;
       renderCanvas.width = OUTPUT_WIDTH;
       renderCanvas.height = OUTPUT_HEIGHT;
-      const ctx = renderCanvas.getContext('2d', { alpha: false });
-      ctx.scale(LOGICAL_SCALE, LOGICAL_SCALE);
+      const ctx = renderCanvas.getContext('2d', {
+        alpha: false,
+        desynchronized: true
+      });
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
 
       const validTimes = lyrics.map(l => parseFloat(l.time)).filter(t => !isNaN(t));
       const lastLyricTime = Math.max(...validTimes);
@@ -638,7 +641,7 @@
       try {
         recorder = new MediaRecorder(combinedStream, {
           mimeType: mime,
-          videoBitsPerSecond: 6500000
+          videoBitsPerSecond: 12000000
         });
       } catch (recordSetupError) {
         canvasStream.getTracks().forEach(track => track.stop());
@@ -718,8 +721,23 @@
       const yBase = 1050 + parseInt(posSlider.value, 10) * 3;
       const bgImageVisibility = Number(bgOpacitySlider.value) / 100;
       const requestedFontPx = parseInt(fontSizeSlider.value, 10) * 2.4;
-      const titleText = trackTitle.value || "Bu Havada Gidilmez";
-      ctx.font = "700 46px Montserrat, sans-serif";
+      const artistText = artistName.value.trim() || "Manuş Baba";
+      const titleText = trackTitle.value.trim() || "Bu Havada Gidilmez";
+
+      // Ijrochi va qo'shiq nomi bir-biriga yoki chetga urilmasligi uchun
+      // har biri mustaqil o'lchamlanadi va o'z qatorida joylashadi.
+      function fitHeaderFont(text, weight, startSize, minSize) {
+        let size = startSize;
+        while (size > minSize) {
+          ctx.font = weight + " " + size + "px Montserrat, sans-serif";
+          if (ctx.measureText(text).width <= 880) break;
+          size -= 2;
+        }
+        return weight + " " + size + "px Montserrat, sans-serif";
+      }
+      const artistFont = fitHeaderFont(artistText, 900, 76, 44);
+      const titleFont = fitHeaderFont(titleText, 700, 54, 36);
+      ctx.font = titleFont;
       const titleWidth = ctx.measureText(titleText).width;
 
       // Barcha satrlar bir xil shrift o'lchamida; uzun jumlalar 2 qatorga o'tadi.
@@ -759,7 +777,8 @@
         return [first, second + "…"];
       });
       const lyricLineHeight = commonFontPx * 1.2;
-      const lyricRowSpacing = Math.max(150, lyricLineHeight * 2 + 28);
+      // Ikki qatorli matnlar ham keyingi satrga tegmasligi uchun kengroq oraliq.
+      const lyricRowSpacing = Math.max(190, lyricLineHeight * 2 + 56);
 
       // Fonni bir marta alohida 1080x1920 canvasga tayyorlaymiz.
       // Har kadrda katta rasmni qayta masshtablash o'rniga tayyor fonni chizamiz.
@@ -820,28 +839,40 @@
         if (currSec !== lastProgressSecond) {
           lastProgressSecond = currSec;
           progressBar.style.width = `${percent}%`;
-          progressText.innerText = `⏳ 60 FPS Yozilmoqda: ${currSec}s / ${totalSec}s (Ekranni yopmang)`;
+          progressText.innerText = `⏳ Full HD 30 FPS: ${currSec}s / ${totalSec}s (Ekranni yopmang)`;
         }
 
         // 1. Oldindan tayyorlangan fon — har kadrda qayta hisoblanmaydi.
         ctx.drawImage(backgroundCanvas, 0, 0);
 
-        // 2. TREK NOMI VA IJROCHI (Apple Music Spotify uslubi)
-        ctx.fillStyle = "#ffffff";
-        ctx.font = "900 80px Montserrat, sans-serif";
+        // 2. IJROCHI VA QO'SHIQ NOMI — alohida vizual blok.
         ctx.textAlign = "left";
-        ctx.fillText(artistName.value || "Manuş Baba", 100, 380);
+        ctx.textBaseline = "alphabetic";
+        ctx.fillStyle = "#ffffff";
+        ctx.font = artistFont;
+        ctx.shadowColor = "rgba(0,0,0,0.35)";
+        ctx.shadowBlur = 14;
+        ctx.fillText(artistText, 100, 270, 880);
 
-        ctx.fillStyle = "#cbd5e1";
-        ctx.font = "700 46px Montserrat, sans-serif";
-        ctx.fillText(titleText, 100, 450);
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = "#dbe3ef";
+        ctx.font = titleFont;
+        ctx.fillText(titleText, 100, 370, 880);
 
-        // Jonli Mini Equalizer Chiziqchalari (Trek yonida tebranadi)
-        const waveTime = Date.now() * 0.008;
-        ctx.fillStyle = "#10b981"; // Zumrad yashil
+        // Sarlavha va qo'shiq matni orasida aniq vizual ajratgich.
+        ctx.fillStyle = "rgba(255,255,255,0.28)";
+        ctx.fillRect(100, 455, 880, 2);
+        ctx.fillStyle = "#aeb9c9";
+        ctx.font = "700 24px Montserrat, sans-serif";
+        ctx.fillText("LYRICS", 100, 650);
+
+        // Kichik equalizer faqat qo'shiq nomi yonida.
+        const waveTime = audio.currentTime * 8;
+        ctx.fillStyle = "#10b981";
         for (let b = 0; b < 4; b++) {
-          const barH = 10 + Math.sin(waveTime + b * 1.4) * 8;
-          ctx.fillRect(100 + (titleWidth) + 24 + (b * 10), 282 - barH, 5, barH);
+          const barH = 9 + Math.sin(waveTime + b * 1.4) * 7;
+          const barX = Math.min(100 + titleWidth + 24 + b * 10, 950);
+          ctx.fillRect(barX, 370 - barH, 5, barH);
         }
 
         // 3. FAOL SATR: vaqtlar bo'yicha binary search — barcha satrlarni
