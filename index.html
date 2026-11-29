@@ -241,6 +241,11 @@
         <div id="progressBar" class="bg-emerald-500 h-2 rounded-full transition-all duration-200" style="width: 5%"></div>
       </div>
     </div>
+    <div id="downloadReady" class="hidden p-4 bg-[#101a1b] border border-emerald-500/50 rounded-2xl text-center space-y-2">
+      <p class="text-sm font-black text-emerald-400">✅ Video tayyor!</p>
+      <a id="downloadVideoLink" href="#" download class="block w-full rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-black text-sm py-4">⬇️ Videoni yuklab olish</a>
+      <p id="downloadFormatNote" class="text-[11px] text-gray-400">Agar yuklanmasa, havolani bosib videoni oching va brauzerdan saqlang.</p>
+    </div>
 
     <!-- TUGMA -->
     <button id="renderBtn" class="w-full py-4 bg-gradient-to-r from-emerald-500 via-teal-500 to-cyan-600 rounded-2xl font-black text-sm uppercase tracking-wider text-white shadow-xl shadow-emerald-950 active:scale-95 transition">
@@ -305,10 +310,27 @@
     const progressText = document.getElementById('progressText');
     const progressBar = document.getElementById('progressBar');
     const renderCanvas = document.getElementById('renderCanvas');
+    const downloadReady = document.getElementById('downloadReady');
+    const downloadVideoLink = document.getElementById('downloadVideoLink');
+    const downloadFormatNote = document.getElementById('downloadFormatNote');
+    let latestDownloadUrl = null;
+
+    // Faylni tanlaganda avvalgi natija va eski media manbasini tozalash.
+    audio.muted = false;
+    audio.volume = 1;
+    audio.preload = 'auto';
 
     audioInput.addEventListener('change', (e) => {
       const file = e.target.files[0];
       if (file) {
+        downloadReady.classList.add('hidden');
+        if (latestDownloadUrl) {
+          URL.revokeObjectURL(latestDownloadUrl);
+          latestDownloadUrl = null;
+        }
+        audio.pause();
+        audio.muted = false;
+        audio.volume = 1;
         audioFileName.innerText = file.name;
         const oldUrl = audio.dataset.objectUrl;
         if (oldUrl) URL.revokeObjectURL(oldUrl);
@@ -321,8 +343,11 @@
     });
 
     audio.addEventListener('loadedmetadata', () => {
-      seekSlider.max = audio.duration;
-      totalTime.innerText = formatTime(audio.duration);
+      if (Number.isFinite(audio.duration) && audio.duration > 0) {
+        seekSlider.max = audio.duration;
+        totalTime.innerText = formatTime(audio.duration);
+        audioFileName.innerText = audioInput.files?.[0]?.name || 'Media tayyor — ijro etish mumkin';
+      }
     });
     
     audio.addEventListener('error', () => {
@@ -512,12 +537,17 @@
     // ==========================================
     renderBtn.addEventListener('click', async () => {
       if (!audio.src) return alert("Iltimos, avval audio fayl yuklang!");
+      if (!Number.isFinite(audio.duration) || audio.duration <= 0) {
+        return alert("Media hali yuklanmoqda yoki formatni ochib bo‘lmadi. Fayl yuklanishini kuting yoki MP3 / MP4 (H.264/AAC) formatini tanlang.");
+      }
       if (lyrics.length === 0 || lyrics.some(l => l.time === null)) {
         return alert("Iltimos, barcha satrlarni sinxronlang!");
       }
 
       renderBtn.disabled = true;
       renderProgress.classList.remove('hidden');
+      downloadReady.classList.add('hidden');
+      progressBar.style.width = '0%';
 
       renderCanvas.width = 1080;
       renderCanvas.height = 1920;
@@ -529,15 +559,29 @@
 
       // Web Audio
       const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-      if (!AudioContextClass) { renderBtn.disabled = false; renderProgress.classList.add('hidden'); return alert('Brauzer audio yozishni qo‘llamaydi. Chrome orqali urinib ko‘ring.'); }
-      if (!mediaAudioContext) {
-        mediaAudioContext = new AudioContextClass();
-        mediaSourceNode = mediaAudioContext.createMediaElementSource(audio);
-        mediaRecordDestination = mediaAudioContext.createMediaStreamDestination();
-        mediaSourceNode.connect(mediaRecordDestination);
-        mediaSourceNode.connect(mediaAudioContext.destination);
+      if (!AudioContextClass || !window.MediaRecorder) {
+        renderBtn.disabled = false;
+        renderProgress.classList.add('hidden');
+        return alert('Brauzer video yozishni qo‘llamaydi. Android Chrome brauzerida qayta urinib ko‘ring.');
       }
-      await mediaAudioContext.resume();
+      try {
+        if (!mediaAudioContext) {
+          mediaAudioContext = new AudioContextClass();
+          mediaSourceNode = mediaAudioContext.createMediaElementSource(audio);
+          mediaRecordDestination = mediaAudioContext.createMediaStreamDestination();
+          // Audio bir vaqtda telefondagi karnayga va yozilayotgan videoga uzatiladi.
+          mediaSourceNode.connect(mediaRecordDestination);
+          mediaSourceNode.connect(mediaAudioContext.destination);
+        }
+        await mediaAudioContext.resume();
+        audio.muted = false;
+        audio.volume = 1;
+      } catch (audioSetupError) {
+        renderBtn.disabled = false;
+        renderProgress.classList.add('hidden');
+        console.error('Audio setup failed:', audioSetupError);
+        return alert('Ovoz tizimini ishga tushirib bo‘lmadi. Sahifani yangilab, faylni qayta tanlang.');
+      }
 
       const canvasStream = renderCanvas.captureStream(60);
       const combinedStream = new MediaStream([
@@ -545,43 +589,100 @@
         ...mediaRecordDestination.stream.getAudioTracks()
       ]);
 
-      let mime = 'video/webm;codecs=vp9,opus';
-      if (MediaRecorder.isTypeSupported('video/mp4;codecs=avc1,mp4a.40.2')) {
-        mime = 'video/mp4;codecs=avc1,mp4a.40.2';
+      const supportedTypes = [
+        'video/mp4;codecs=avc1,mp4a.40.2',
+        'video/webm;codecs=vp9,opus',
+        'video/webm;codecs=vp8,opus',
+        'video/webm'
+      ];
+      const mime = supportedTypes.find(type => MediaRecorder.isTypeSupported(type));
+      if (!mime) {
+        canvasStream.getTracks().forEach(track => track.stop());
+        renderBtn.disabled = false;
+        renderProgress.classList.add('hidden');
+        return alert('Bu brauzer video formatini yozishni qo‘llamaydi. Chrome brauzerini yangilang.');
+      }
+      if (!mediaRecordDestination.stream.getAudioTracks().length) {
+        canvasStream.getTracks().forEach(track => track.stop());
+        renderBtn.disabled = false;
+        renderProgress.classList.add('hidden');
+        return alert('Audio yozish kanali topilmadi. Sahifani yangilab, musiqa faylini qayta tanlang.');
       }
 
-      const recorder = new MediaRecorder(combinedStream, {
-        mimeType: mime,
-        videoBitsPerSecond: 6500000 // 6.5 Mbps ultra-silliq
-      });
+      let recorder;
+      try {
+        recorder = new MediaRecorder(combinedStream, {
+          mimeType: mime,
+          videoBitsPerSecond: 6500000
+        });
+      } catch (recordSetupError) {
+        canvasStream.getTracks().forEach(track => track.stop());
+        renderBtn.disabled = false;
+        renderProgress.classList.add('hidden');
+        console.error('Recorder setup failed:', recordSetupError);
+        return alert('Video yozishni boshlash imkonsiz. Boshqa brauzer yoki Chrome orqali urinib ko‘ring.');
+      }
 
       const chunks = [];
       recorder.ondataavailable = e => {
         if (e.data && e.data.size > 0) chunks.push(e.data);
       };
 
-      recorder.onstop = async () => {
-        const blob = new Blob(chunks, { type: recorder.mimeType || mime });
-        
-        const downloadUrl = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = downloadUrl;
-        a.download = `${artistName.value || 'Track'}_${trackTitle.value || 'Vibe'}_60fps.mp4`;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-
-        progressText.innerText = "✅ Video telefoningizga yuklab berilmoqda...";
-        alert("🎉 VIDEO TAYYOR! Yuklab olish boshlandi. Agar brauzer so‘rasa, Download / Yuklab olish tugmasini bosing.");
-
-        renderBtn.disabled = false;
-        renderProgress.classList.add('hidden');
+      recorder.onerror = (event) => {
+        console.error('Video recording error:', event.error || event);
+        progressText.innerText = '❌ Video yozishda xatolik yuz berdi.';
       };
 
-      recorder.start(250);
-      audio.currentTime = 0;
-      audio.playbackRate = 1.0;
-      await audio.play();
+      recorder.onstop = () => {
+        const actualType = recorder.mimeType || mime;
+        const blob = new Blob(chunks, { type: actualType });
+        canvasStream.getTracks().forEach(track => track.stop());
+
+        if (!blob.size) {
+          renderBtn.disabled = false;
+          renderProgress.classList.add('hidden');
+          alert('Video fayli bo‘sh chiqdi. Qayta urinib ko‘ring.');
+          return;
+        }
+
+        if (latestDownloadUrl) URL.revokeObjectURL(latestDownloadUrl);
+        latestDownloadUrl = URL.createObjectURL(blob);
+        const extension = actualType.includes('mp4') ? 'mp4' : 'webm';
+        const safeName = (value, fallback) => (value || fallback)
+          .replace(/[\\/:*?"<>|]+/g, '_').trim().slice(0, 60) || fallback;
+        downloadVideoLink.href = latestDownloadUrl;
+        downloadVideoLink.download = safeName(artistName.value, 'Track') + '_' +
+          safeName(trackTitle.value, 'Vibe') + '_60fps.' + extension;
+        downloadVideoLink.textContent = '⬇️ Videoni yuklab olish (' + extension.toUpperCase() + ')';
+        downloadFormatNote.textContent = extension === 'webm'
+          ? 'Brauzeringiz WEBM formatini tanladi. Yuklab oling; MP4 deb nomini o‘zgartirmang.'
+          : 'MP4 formatida tayyor. Tugmani bosib telefonga saqlang.';
+        downloadReady.classList.remove('hidden');
+        progressText.innerText = '✅ Video tayyor — pastdagi yuklab olish tugmasini bosing.';
+        progressBar.style.width = '100%';
+        renderBtn.disabled = false;
+        renderProgress.classList.remove('hidden');
+        downloadReady.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      };
+
+      try {
+        recorder.start(250);
+        audio.currentTime = 0;
+        audio.playbackRate = 1.0;
+        audio.muted = false;
+        audio.volume = 1;
+        await audio.play();
+      } catch (playError) {
+        console.error('Could not start recording playback:', playError);
+        if (recorder.state !== 'inactive') recorder.stop();
+        else {
+          canvasStream.getTracks().forEach(track => track.stop());
+          renderBtn.disabled = false;
+          renderProgress.classList.add('hidden');
+        }
+        alert('Musiqa ijrosini boshlash imkonsiz. Avval yuqoridagi ▶ tugmasini bosib ovozni tekshiring, so‘ng render qiling.');
+        return;
+      }
 
       let isFinished = false;
       let smoothScrollY = 0;
