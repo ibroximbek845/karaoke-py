@@ -895,13 +895,22 @@
         }
         const scrollY = scrollPosition * lyricRowSpacing;
 
+        // MATN UCHUN QAT'IY HUDUD: sarlavha qismiga hech qachon chiqmaydi.
+        // Canvas clip matnning yuqoriga siljigan qismini ham chegara ortida yashiradi.
+        const lyricClipTop = 710;
+        const lyricClipBottom = 1760;
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(70, lyricClipTop, 940, lyricClipBottom - lyricClipTop);
+        ctx.clip();
+
         // Faqat ekranda ko'rinadigan satrlarni chizamiz.
-        const firstVisible = Math.max(0, Math.floor((scrollY + 400 - yBase) / lyricRowSpacing) - 1);
-        const lastVisible = Math.min(lyrics.length, Math.ceil((scrollY + 1720 - yBase) / lyricRowSpacing) + 2);
+        const firstVisible = Math.max(0, Math.floor((scrollY + lyricClipTop - yBase) / lyricRowSpacing) - 1);
+        const lastVisible = Math.min(lyrics.length, Math.ceil((scrollY + lyricClipBottom - yBase) / lyricRowSpacing) + 2);
         for (let idx = firstVisible; idx < lastVisible; idx++) {
           const item = lyrics[idx];
           const itemTargetY = yBase + (idx * lyricRowSpacing) - scrollY;
-          if (itemTargetY > 400 && itemTargetY < 1720) {
+          if (itemTargetY > lyricClipTop - 100 && itemTargetY < lyricClipBottom + 100) {
             const active = idx === curIdx;
             const lines = lyricLayouts[idx];
             const firstY = itemTargetY - ((lines.length - 1) * lyricLineHeight) / 2;
@@ -917,6 +926,7 @@
             ctx.restore();
           }
         }
+        ctx.restore();
 
         // 5. SPOTIFY VAQT PROGRESS BARI (Tomoshabinni videoni oxirigacha ushlab turadi!)
         const progWidth = 880;
