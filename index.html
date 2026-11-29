@@ -333,8 +333,8 @@
     audio.playsInline = true;
     audio.preload = 'metadata';
     audio.setAttribute('playsinline', '');
-    audio.style.cssText = 'display:none;';
-    audio.controls = false;
+    audio.style.cssText = 'display:block;width:100%;max-height:240px;background:#000;border-radius:12px;margin-top:10px;';
+    audio.controls = true;
     audio.setAttribute('webkit-playsinline', '');
     document.body.appendChild(audio);
     let mediaAudioContext = null;
@@ -393,8 +393,8 @@
         const objectUrl = URL.createObjectURL(file);
         audio.dataset.objectUrl = objectUrl;
         audio.src = objectUrl;
-        audio.controls = file.type.startsWith('video/');
-        audio.style.cssText = file.type.startsWith('video/') ? 'display:block;width:100%;max-height:240px;background:#000;border-radius:12px;margin-top:10px;' : 'display:none;';
+        audio.controls = true;
+        audio.style.cssText = 'display:block;width:100%;max-height:240px;background:#000;border-radius:12px;margin-top:10px;';
         audioFileName.innerText = file.name + (file.type.startsWith('video/') ? ' • video ovozi' : ' • audio');
         audio.load();
       }
@@ -423,16 +423,23 @@
       }
     });
 
-    playPauseBtn.addEventListener('click', () => {
+    audio.addEventListener('play', () => {
+      playIcon.classList.add('hidden');
+      pauseIcon.classList.remove('hidden');
+    });
+    audio.addEventListener('pause', () => {
+      playIcon.classList.remove('hidden');
+      pauseIcon.classList.add('hidden');
+    });
+    playPauseBtn.addEventListener('click', async () => {
+      if (!audio.src) return alert('Avval MP3 yoki MP4 fayl tanlang.');
       if (audio.paused) {
-        audio.play();
-        playIcon.classList.add('hidden');
-        pauseIcon.classList.remove('hidden');
-      } else {
-        audio.pause();
-        playIcon.classList.remove('hidden');
-        pauseIcon.classList.add('hidden');
-      }
+        try { await audio.play(); }
+        catch (err) {
+          console.error('Playback error:', err);
+          alert('Fayl ijro etilmadi. Chrome brauzerida MP3 yoki MP4 (H.264/AAC) faylni sinang.');
+        }
+      } else audio.pause();
     });
 
     seekSlider.addEventListener('input', () => {
