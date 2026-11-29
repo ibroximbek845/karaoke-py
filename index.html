@@ -328,15 +328,10 @@
   <canvas id="renderCanvas" width="1080" height="1920" class="hidden"></canvas>
 
   <script>
-    // Audio ham, videofayl ichidagi ovoz ham bir xil player orqali ijro etiladi.
-    let audio = document.createElement('video');
-    audio.playsInline = true;
+    // Restore the original audio player used by the working version.
+    let audio = new Audio();
     audio.preload = 'metadata';
-    audio.setAttribute('playsinline', '');
-    audio.style.cssText = 'display:block;width:100%;max-height:240px;background:#000;border-radius:12px;margin-top:10px;';
-    audio.controls = true;
-    audio.setAttribute('webkit-playsinline', '');
-    document.body.appendChild(audio);
+    audio.playsInline = true;
     let mediaAudioContext = null;
     let mediaSourceNode = null;
     let mediaRecordDestination = null;
@@ -393,9 +388,7 @@
         const objectUrl = URL.createObjectURL(file);
         audio.dataset.objectUrl = objectUrl;
         audio.src = objectUrl;
-        audio.controls = true;
-        audio.style.cssText = 'display:block;width:100%;max-height:240px;background:#000;border-radius:12px;margin-top:10px;';
-        audioFileName.innerText = file.name + (file.type.startsWith('video/') ? ' • video ovozi' : ' • audio');
+        audioFileName.innerText = file.name;
         audio.load();
       }
     });
