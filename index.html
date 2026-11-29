@@ -328,7 +328,13 @@
   <canvas id="renderCanvas" width="1080" height="1920" class="hidden"></canvas>
 
   <script>
-    let audio = new Audio();
+    // Audio ham, videofayl ichidagi ovoz ham bir xil player orqali ijro etiladi.
+    let audio = document.createElement('video');
+    audio.playsInline = true;
+    audio.preload = 'metadata';
+    audio.setAttribute('playsinline', '');
+    audio.style.cssText = 'position:fixed;width:1px;height:1px;opacity:0;pointer-events:none;left:-10px;top:-10px;';
+    document.body.appendChild(audio);
     let lyrics = [];
     let activeIndex = 0;
     let selectedBgColor = "#1f0814";
@@ -385,6 +391,14 @@
     audio.addEventListener('loadedmetadata', () => {
       seekSlider.max = audio.duration;
       totalTime.innerText = formatTime(audio.duration);
+    });
+    
+    audio.addEventListener('error', () => {
+      const file = audioInput.files && audioInput.files[0];
+      if (file) {
+        audioFileName.innerText = 'Fayl ochilmadi — boshqa MP4/MP3 formatini sinang';
+        console.error('Media playback error:', audio.error);
+      }
     });
 
     audio.addEventListener('timeupdate', () => {
