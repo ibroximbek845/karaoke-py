@@ -234,7 +234,7 @@
             <div id="prevProgressLine" class="bg-white h-full rounded-full transition-all duration-150" style="width: 35%"></div>
           </div>
           <div class="flex items-center justify-between text-[9px] font-mono tracking-widest uppercase opacity-50">
-            <span>9:16 60FPS HD</span>
+            <span>9:16 30FPS FULL HD</span>
             <span>@MS.MUSIC</span>
           </div>
         </div>
@@ -266,6 +266,7 @@
   <!-- Maxfiy Canvas 1080x1920 (Barqaror 60 FPS Render) -->
   <canvas id="renderCanvas" width="1080" height="1920" class="hidden"></canvas>
 
+  <script src="https://cdn.jsdelivr.net/npm/fix-webm-duration@1.0.6/fix-webm-duration.js"></script>
   <script>
     // Restore the original audio player used by the working version.
     let audio = new Audio();
@@ -661,20 +662,41 @@
         progressText.innerText = '❌ Video yozishda xatolik yuz berdi.';
       };
 
-      recorder.onstop = () => {
+      recorder.onstop = async () => {
         const actualType = recorder.mimeType || mime;
-        const blob = new Blob(chunks, { type: actualType });
+        let finalBlob = new Blob(chunks, { type: actualType });
         canvasStream.getTracks().forEach(track => track.stop());
 
-        if (!blob.size) {
+        if (!finalBlob.size) {
           renderBtn.disabled = false;
           renderProgress.classList.add('hidden');
           alert('Video fayli bo‘sh chiqdi. Qayta urinib ko‘ring.');
           return;
         }
 
+        // Chrome/Android WebM faylida davomiylik metama'lumoti noto'g'ri bo'lishi mumkin.
+        // Uni yozuvning haqiqiy davomiyligi bilan tuzatamiz — TikTok/Galereya to'liq vaqtni ko'rsatsin.
+        if (actualType.includes('webm')) {
+          try {
+            const recordedDurationMs = recordingStartedAt
+              ? Math.max(endCutTime * 1000, performance.now() - recordingStartedAt)
+              : endCutTime * 1000;
+            if (typeof window.ysFixWebmDuration !== 'function') {
+              throw new Error('WebM duration fixer yuklanmadi');
+            }
+            finalBlob = await window.ysFixWebmDuration(finalBlob, recordedDurationMs, { logger: false });
+          } catch (durationFixError) {
+            console.error('WebM duration metadata fix failed:', durationFixError);
+            renderBtn.disabled = false;
+            renderProgress.classList.remove('hidden');
+            progressText.innerText = '❌ Video davomiyligini tuzatish yuklanmadi. Internetni tekshirib qayta urinib ko‘ring.';
+            alert('Video davomiyligi metama’lumotini tuzatib bo‘lmadi. Internetni tekshirib, qayta eksport qiling.');
+            return;
+          }
+        }
+
         if (latestDownloadUrl) URL.revokeObjectURL(latestDownloadUrl);
-        latestDownloadUrl = URL.createObjectURL(blob);
+        latestDownloadUrl = URL.createObjectURL(finalBlob);
         const extension = actualType.includes('mp4') ? 'mp4' : 'webm';
         const safeName = (value, fallback) => (value || fallback)
           .replace(/[\\/:*?"<>|]+/g, '_').trim().slice(0, 60) || fallback;
@@ -693,7 +715,9 @@
         downloadReady.scrollIntoView({ behavior: 'smooth', block: 'center' });
       };
 
+      let recordingStartedAt = 0;
       try {
+        recordingStartedAt = performance.now();
         recorder.start(250);
         audio.currentTime = 0;
         audio.playbackRate = 1.0;
@@ -897,7 +921,7 @@
 
         // MATN UCHUN QAT'IY HUDUD: sarlavha qismiga hech qachon chiqmaydi.
         // Canvas clip matnning yuqoriga siljigan qismini ham chegara ortida yashiradi.
-        const lyricClipTop = 710;
+        const lyricClipTop = 850;
         const lyricClipBottom = 1760;
         ctx.save();
         ctx.beginPath();
