@@ -333,8 +333,13 @@
     audio.playsInline = true;
     audio.preload = 'metadata';
     audio.setAttribute('playsinline', '');
-    audio.style.cssText = 'position:fixed;width:1px;height:1px;opacity:0;pointer-events:none;left:-10px;top:-10px;';
+    audio.style.cssText = 'display:none;';
+    audio.controls = false;
+    audio.setAttribute('webkit-playsinline', '');
     document.body.appendChild(audio);
+    let mediaAudioContext = null;
+    let mediaSourceNode = null;
+    let mediaRecordDestination = null;
     let lyrics = [];
     let activeIndex = 0;
     let selectedBgColor = "#1f0814";
@@ -383,7 +388,14 @@
       const file = e.target.files[0];
       if (file) {
         audioFileName.innerText = file.name;
-        audio.src = URL.createObjectURL(file);
+        const oldUrl = audio.dataset.objectUrl;
+        if (oldUrl) URL.revokeObjectURL(oldUrl);
+        const objectUrl = URL.createObjectURL(file);
+        audio.dataset.objectUrl = objectUrl;
+        audio.src = objectUrl;
+        audio.controls = file.type.startsWith('video/');
+        audio.style.cssText = file.type.startsWith('video/') ? 'display:block;width:100%;max-height:240px;background:#000;border-radius:12px;margin-top:10px;' : 'display:none;';
+        audioFileName.innerText = file.name + (file.type.startsWith('video/') ? ' • video ovozi' : ' • audio');
         audio.load();
       }
     });
@@ -589,16 +601,21 @@
       const endCutTime = Math.min(audio.duration, lastLyricTime + 1.6);
 
       // Web Audio
-      const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-      const source = audioCtx.createMediaElementSource(audio);
-      const dest = audioCtx.createMediaStreamDestination();
-      source.connect(dest);
-      source.connect(audioCtx.destination);
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContextClass) { renderBtn.disabled = false; renderProgress.classList.add('hidden'); return alert('Brauzer audio yozishni qo‘llamaydi. Chrome orqali urinib ko‘ring.'); }
+      if (!mediaAudioContext) {
+        mediaAudioContext = new AudioContextClass();
+        mediaSourceNode = mediaAudioContext.createMediaElementSource(audio);
+        mediaRecordDestination = mediaAudioContext.createMediaStreamDestination();
+        mediaSourceNode.connect(mediaRecordDestination);
+        mediaSourceNode.connect(mediaAudioContext.destination);
+      }
+      await mediaAudioContext.resume();
 
       const canvasStream = renderCanvas.captureStream(60);
       const combinedStream = new MediaStream([
         ...canvasStream.getVideoTracks(),
-        ...dest.stream.getAudioTracks()
+        ...mediaRecordDestination.stream.getAudioTracks()
       ]);
 
       let mime = 'video/webm;codecs=vp9,opus';
@@ -617,7 +634,7 @@
       };
 
       recorder.onstop = async () => {
-        const blob = new Blob(chunks, { type: 'video/mp4' });
+        const blob = new Blob(chunks, { type: recorder.mimeType || mime });
         
         const downloadUrl = URL.createObjectURL(blob);
         const a = document.createElement('a');
