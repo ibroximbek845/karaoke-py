@@ -19,22 +19,28 @@
     }
     .font-montserrat { font-family: 'Montserrat', sans-serif; }
     .lyrics-viewport {
-      height: 260px;
+      height: 272px;
       overflow: hidden;
       position: relative;
-      mask-image: linear-gradient(to bottom, transparent 0%, black 20%, black 80%, transparent 100%);
-      -webkit-mask-image: linear-gradient(to bottom, transparent 0%, black 20%, black 80%, transparent 100%);
+      mask-image: linear-gradient(to bottom, black 0%, black 78%, transparent 100%);
+      -webkit-mask-image: linear-gradient(to bottom, black 0%, black 78%, transparent 100%);
     }
     .lyrics-container {
-      transition: transform 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      transition: transform 0.52s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: transform;
     }
     .lyric-row {
-      transition: color 0.25s ease, opacity 0.25s ease;
+      flex: 0 0 112px;
+      height: 112px;
+      transition: color 0.35s ease, opacity 0.35s ease, filter 0.35s ease;
       text-align: left !important;
       width: 100%;
       max-width: 100%;
       overflow-wrap: break-word;
-      line-height: 1.28;
+      line-height: 1.22;
       display: -webkit-box;
       -webkit-box-orient: vertical;
       -webkit-line-clamp: 2;
@@ -97,6 +103,12 @@
           <input type="text" id="trackTitle" value="Bu Havada Gidilmez" class="w-full bg-[#0a0d14] border border-gray-700 text-xs rounded-xl p-3 text-white font-medium focus:outline-none focus:border-rose-500">
         </div>
       </div>
+      <label class="flex items-center gap-3 p-3 rounded-xl border border-gray-700 bg-[#0a0d14] cursor-pointer hover:border-rose-500 transition">
+        <span class="w-11 h-11 rounded-lg bg-gradient-to-br from-rose-600/30 to-indigo-600/30 border border-white/10 flex items-center justify-center text-xl">▧</span>
+        <span class="flex-1 min-w-0"><span class="block text-xs font-bold text-white">Qo‘shiq muqovasi</span><span id="coverImageName" class="block text-[10px] text-gray-400 truncate">Galereyadan kvadrat rasm yuklang</span></span>
+        <span class="text-[10px] font-bold text-rose-300">TANLASH</span>
+        <input type="file" id="coverImageInput" accept="image/*" class="hidden">
+      </label>
 
       <!-- Player -->
       <div class="space-y-3 pt-1">
@@ -211,20 +223,23 @@
         <span class="text-[10px] text-emerald-400 bg-emerald-950/60 border border-emerald-800/60 px-2 py-0.5 rounded-full font-bold">● Silliq Lerp Scroll</span>
       </div>
 
-      <div id="previewCard" class="w-full aspect-[9/16] max-h-[520px] rounded-2xl p-6 flex flex-col justify-between border border-gray-800 shadow-2xl relative overflow-hidden bg-[#1f0814] bg-cover bg-center transition-all duration-300">
+      <div id="previewCard" class="w-full aspect-[9/16] max-h-[520px] rounded-2xl p-5 flex flex-col justify-between border border-gray-800 shadow-2xl relative overflow-hidden bg-[#1f0814] bg-cover bg-center transition-all duration-300">
         <div id="bgOverlay" class="absolute inset-0 bg-black/40 backdrop-blur-[2px] hidden"></div>
-        
-        <div class="z-10 text-left mt-16">
-          <h3 id="prevArtist" class="text-2xl font-black text-white leading-tight drop-shadow-md">Manuş Baba</h3>
-          <p id="prevTitle" class="text-xs font-bold text-gray-300 mt-1 drop-shadow-sm flex items-center gap-1.5">
-            <span>Bu Havada Gidilmez</span>
-            <span class="inline-block w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping"></span>
-          </p>
+        <div class="z-10 flex items-center gap-3 min-h-[88px] rounded-xl bg-black/20 p-2.5 border border-white/10 backdrop-blur-sm">
+          <div class="w-[68px] h-[68px] rounded-lg overflow-hidden shrink-0 bg-gradient-to-br from-rose-500/40 to-indigo-500/40 border border-white/20 shadow-lg">
+            <img id="previewCover" alt="Qo‘shiq muqovasi" class="w-full h-full object-cover hidden">
+            <div id="previewCoverPlaceholder" class="w-full h-full flex items-center justify-center text-2xl text-white/80">♫</div>
+          </div>
+          <div class="min-w-0 flex-1 text-left">
+            <h3 id="prevTitle" class="text-sm font-extrabold text-white leading-snug drop-shadow-md line-clamp-2">Bu Havada Gidilmez</h3>
+            <p id="prevArtist" class="text-xs font-semibold text-gray-300 mt-1.5 drop-shadow-sm truncate">Manuş Baba</p>
+            <div class="mt-2 h-0.5 w-10 rounded-full bg-gradient-to-r from-rose-400 to-indigo-400"></div>
+          </div>
+          <span class="text-emerald-300 text-lg pr-1">♫</span>
         </div>
-
-        <div id="lyricsViewport" class="lyrics-viewport z-10 my-auto flex flex-col justify-center">
-          <div id="previewLyricsContainer" class="lyrics-container space-y-6 text-left font-montserrat font-black px-2">
-            <div class="lyric-row lyric-active text-lg leading-tight">Satrlarni sinxronlang...</div>
+        <div id="lyricsViewport" class="lyrics-viewport z-10 my-auto flex flex-col justify-start pt-2">
+          <div id="previewLyricsContainer" class="lyrics-container text-left font-montserrat font-black px-2">
+            <div class="lyric-row lyric-active text-lg">Satrlarni sinxronlang...</div>
           </div>
         </div>
 
@@ -279,6 +294,7 @@
     let activeIndex = 0;
     let selectedBgColor = "#1f0814";
     let bgImageObj = null;
+    let coverImageObj = null;
 
     // Smooth Lerp Scroll uchun o'zgaruvchi:
     let smoothIndex = 0;
@@ -300,6 +316,10 @@
     const syncedLinesList = document.getElementById('syncedLinesList');
     const bgImageInput = document.getElementById('bgImageInput');
     const bgImageName = document.getElementById('bgImageName');
+    const coverImageInput = document.getElementById('coverImageInput');
+    const coverImageName = document.getElementById('coverImageName');
+    const previewCover = document.getElementById('previewCover');
+    const previewCoverPlaceholder = document.getElementById('previewCoverPlaceholder');
     const fontSizeSlider = document.getElementById('fontSizeSlider');
     const fontSizeDisplay = document.getElementById('fontSizeDisplay');
     const posSlider = document.getElementById('posSlider');
@@ -497,6 +517,27 @@
     bgOpacitySlider.addEventListener('input', updateBackgroundOpacity);
     updateBackgroundOpacity();
 
+    coverImageInput.addEventListener('change', (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const objectUrl = URL.createObjectURL(file);
+      const image = new Image();
+      image.onload = () => {
+        if (coverImageObj && coverImageObj.dataset && coverImageObj.dataset.objectUrl) URL.revokeObjectURL(coverImageObj.dataset.objectUrl);
+        image.dataset.objectUrl = objectUrl;
+        coverImageObj = image;
+        previewCover.src = objectUrl;
+        previewCover.classList.remove('hidden');
+        previewCoverPlaceholder.classList.add('hidden');
+        coverImageName.innerText = file.name;
+      };
+      image.onerror = () => {
+        URL.revokeObjectURL(objectUrl);
+        alert('Rasmni ochib bo‘lmadi. Boshqa rasm tanlang.');
+      };
+      image.src = objectUrl;
+    });
+
     bgImageInput.addEventListener('change', (e) => {
       const file = e.target.files[0];
       if (file) {
@@ -521,11 +562,12 @@
 
     function renderLivePreview() {
       prevArtist.innerText = artistName.value.trim() || "Manuş Baba";
-      prevTitle.innerHTML = `<span>${trackTitle.value.trim() || "Bu Havada Gidilmez"}</span><span class="inline-block w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping"></span>`;
+      prevTitle.innerText = trackTitle.value.trim() || "Bu Havada Gidilmez";
       const size = fontSizeSlider.value;
       previewLyricsContainer.innerHTML = lyrics.map((l, idx) => `
-        <div id="prev-line-${idx}" style="font-size: ${size}px;" class="lyric-row lyric-inactive leading-snug">${l.text}</div>
+        <div id="prev-line-${idx}" style="font-size: ${size}px;" class="lyric-row lyric-inactive">${l.text}</div>
       `).join('');
+      updatePreviewScroll(audio.currentTime || 0);
     }
 
     function updatePreviewScroll(currTime) {
@@ -538,9 +580,9 @@
         lyrics.forEach((_, idx) => {
           const el = document.getElementById(`prev-line-${idx}`);
           if (!el) return;
-          el.className = idx === curIdx ? 'lyric-row lyric-active leading-snug' : 'lyric-row lyric-inactive leading-snug';
+          el.className = idx === curIdx ? 'lyric-row lyric-active' : 'lyric-row lyric-inactive';
         });
-        previewLyricsContainer.style.transform = `translateY(-${curIdx * 48}px)`;
+        previewLyricsContainer.style.transform = `translateY(-${curIdx * 132}px)`;
       }
     }
 
@@ -742,7 +784,7 @@
 
       // Og'ir hisob-kitoblarni har kadrda emas, render boshlanishidan oldin bajaramiz.
       await document.fonts.ready;
-      const yBase = 1050 + parseInt(posSlider.value, 10) * 3;
+      const yBase = 900 + parseInt(posSlider.value, 10) * 2;
       const bgImageVisibility = Number(bgOpacitySlider.value) / 100;
       const requestedFontPx = parseInt(fontSizeSlider.value, 10) * 2.4;
       const artistText = artistName.value.trim() || "Manuş Baba";
@@ -759,8 +801,8 @@
         }
         return weight + " " + size + "px Montserrat, sans-serif";
       }
-      const artistFont = fitHeaderFont(artistText, 900, 76, 44);
-      const titleFont = fitHeaderFont(titleText, 700, 54, 36);
+      const artistFont = fitHeaderFont(artistText, 900, 52, 34);
+      const titleFont = fitHeaderFont(titleText, 700, 48, 32);
       ctx.font = titleFont;
       const titleWidth = ctx.measureText(titleText).width;
 
@@ -869,34 +911,48 @@
         // 1. Oldindan tayyorlangan fon — har kadrda qayta hisoblanmaydi.
         ctx.drawImage(backgroundCanvas, 0, 0);
 
-        // 2. IJROCHI VA QO'SHIQ NOMI — alohida vizual blok.
+        // 2. MUQOVA + IJROCHI + QO'SHIQ NOMI — bitta ixcham yuqori karta.
+        ctx.save();
+        ctx.beginPath();
+        ctx.roundRect(100, 145, 150, 150, 20);
+        ctx.clip();
+        if (coverImageObj && coverImageObj.complete && coverImageObj.naturalWidth > 0) {
+          ctx.drawImage(coverImageObj, 100, 145, 150, 150);
+        } else {
+          const coverGradient = ctx.createLinearGradient(100, 145, 250, 295);
+          coverGradient.addColorStop(0, "#be345b");
+          coverGradient.addColorStop(1, "#37306d");
+          ctx.fillStyle = coverGradient;
+          ctx.fillRect(100, 145, 150, 150);
+          ctx.fillStyle = "rgba(255,255,255,0.9)";
+          ctx.font = "700 82px Montserrat, sans-serif";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText("♫", 175, 220);
+        }
+        ctx.restore();
         ctx.textAlign = "left";
         ctx.textBaseline = "alphabetic";
         ctx.fillStyle = "#ffffff";
         ctx.font = artistFont;
         ctx.shadowColor = "rgba(0,0,0,0.35)";
         ctx.shadowBlur = 14;
-        ctx.fillText(artistText, 100, 270, 880);
-
+        ctx.fillText(artistText, 285, 205, 690);
         ctx.shadowBlur = 0;
         ctx.fillStyle = "#dbe3ef";
         ctx.font = titleFont;
-        ctx.fillText(titleText, 100, 370, 880);
-
-        // Sarlavha va qo'shiq matni orasida aniq vizual ajratgich.
+        ctx.fillText(titleText, 285, 270, 690);
         ctx.fillStyle = "rgba(255,255,255,0.28)";
-        ctx.fillRect(100, 455, 880, 2);
+        ctx.fillRect(100, 355, 880, 2);
         ctx.fillStyle = "#aeb9c9";
         ctx.font = "700 24px Montserrat, sans-serif";
-        ctx.fillText("LYRICS", 100, 650);
-
-        // Kichik equalizer faqat qo'shiq nomi yonida.
+        ctx.fillText("LYRICS", 100, 425);
         const waveTime = audio.currentTime * 8;
         ctx.fillStyle = "#10b981";
         for (let b = 0; b < 4; b++) {
           const barH = 9 + Math.sin(waveTime + b * 1.4) * 7;
-          const barX = Math.min(100 + titleWidth + 24 + b * 10, 950);
-          ctx.fillRect(barX, 370 - barH, 5, barH);
+          const barX = Math.min(285 + titleWidth + 18 + b * 10, 950);
+          ctx.fillRect(barX, 270 - barH, 5, barH);
         }
 
         // 3. FAOL SATR: vaqtlar bo'yicha binary search — barcha satrlarni
@@ -921,7 +977,7 @@
 
         // MATN UCHUN QAT'IY HUDUD: sarlavha qismiga hech qachon chiqmaydi.
         // Canvas clip matnning yuqoriga siljigan qismini ham chegara ortida yashiradi.
-        const lyricClipTop = 850;
+        const lyricClipTop = 520;
         const lyricClipBottom = 1760;
         ctx.save();
         ctx.beginPath();
