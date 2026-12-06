@@ -830,16 +830,16 @@
 
       // Bitta doimiy Apple Music uslubidagi shrift o'lchami barcha satrlarga qo'llanadi.
       // Uzun matn ikki qatorga bo'linadi; satr uzunligi sababli shrift kichraytirilmaydi.
-      const commonFontPx = 56;
+      const commonFontPx = 68;
       const commonFont = `800 ${commonFontPx}px Montserrat, sans-serif`;
       const lyricLayouts = lyrics.map(item => {
         const wrapped = wrapLyricText(item.text, commonFont);
         if (wrapped.length <= 2) return wrapped;
         return [wrapped[0], wrapped.slice(1).join(" ")];
       });
-      const lyricLineHeight = commonFontPx * 1.22;
-      // Ikki qatorli matnlar ham keyingi satrga tegmasligi uchun kengroq oraliq.
-      const lyricRowSpacing = Math.max(190, lyricLineHeight * 2 + 56);
+      const lyricLineHeight = commonFontPx * 1.20;
+      // Har bir satrga ikki qatorgacha joy; bir xil shrift o'lchami saqlanadi.
+      const lyricRowSpacing = Math.max(200, lyricLineHeight * 2 + 36);
 
       // Fonni bir marta alohida 1080x1920 canvasga tayyorlaymiz.
       // Har kadrda katta rasmni qayta masshtablash o'rniga tayyor fonni chizamiz.
@@ -972,16 +972,17 @@
 
         // MATN UCHUN QAT'IY HUDUD: sarlavha qismiga hech qachon chiqmaydi.
         // Canvas clip matnning yuqoriga siljigan qismini ham chegara ortida yashiradi.
-        const lyricClipTop = 520;
-        const lyricClipBottom = 1760;
+        const lyricClipTop = 590;
+        const lyricClipBottom = 1630;
         ctx.save();
         ctx.beginPath();
         ctx.rect(70, lyricClipTop, 940, lyricClipBottom - lyricClipTop);
         ctx.clip();
 
-        // Faqat faol satr va navbatdagi satr chiziladi.
-        // Har biri o'z yo'nalishida harakatlanadi; qolgan satrlar joyidan qimirlamaydi.
-        const lyricCenterY = 1120;
+        // Besh qatorli Apple Music uslubidagi ko'rinish: faol satr markazda,
+        // oldingi satr yuqorida, keyingi satrlar pastda ko'rinadi.
+        // Faqat ko'rinayotgan besh qator bitta pog'ona silliq almashadi.
+        const lyricCenterY = 850;
         const drawLyric = (idx, centerY, opacity, blur) => {
           if (idx < 0 || idx >= lyrics.length || opacity <= 0.001) return;
           const lines = lyricLayouts[idx];
@@ -998,11 +999,18 @@
           });
           ctx.restore();
         };
-        const travel = lyricRowSpacing * transitionProgress;
-        drawLyric(curIdx, lyricCenterY - travel, 1 - transitionProgress, transitionProgress * 1.8);
-        if (curIdx < lyrics.length - 1) {
-          drawLyric(curIdx + 1, lyricCenterY + lyricRowSpacing - travel,
-            0.48 + transitionProgress * 0.52, (1 - transitionProgress) * 1.5);
+
+        for (let offset = -1; offset <= 3; offset++) {
+          const idx = curIdx + offset;
+          const distance = Math.abs(offset - transitionProgress);
+          const slotY = lyricCenterY + (offset - transitionProgress) * lyricRowSpacing;
+          let opacity;
+          if (offset === 0) opacity = 1 - transitionProgress * 0.18;
+          else if (offset === 1) opacity = 0.48 + transitionProgress * 0.52;
+          else if (offset < 0) opacity = Math.max(0.18, 0.42 - distance * 0.08);
+          else opacity = Math.max(0.22, 0.52 - distance * 0.10);
+          const blur = offset === 0 ? transitionProgress * 1.2 : Math.min(2.8, distance * 0.65);
+          drawLyric(idx, slotY, opacity, blur);
         }
         ctx.restore();
 
