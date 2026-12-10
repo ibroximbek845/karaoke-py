@@ -972,8 +972,8 @@
 
         // MATN UCHUN QAT'IY HUDUD: sarlavha qismiga hech qachon chiqmaydi.
         // Canvas clip matnning yuqoriga siljigan qismini ham chegara ortida yashiradi.
-        const lyricClipTop = 590;
-        const lyricClipBottom = 1630;
+        const lyricClipTop = 470;
+        const lyricClipBottom = 1840;
         ctx.save();
         ctx.beginPath();
         ctx.rect(70, lyricClipTop, 940, lyricClipBottom - lyricClipTop);
@@ -982,7 +982,7 @@
         // Besh qatorli Apple Music uslubidagi ko'rinish: faol satr markazda,
         // oldingi satr yuqorida, keyingi satrlar pastda ko'rinadi.
         // Faqat ko'rinayotgan besh qator bitta pog'ona silliq almashadi.
-        const lyricCenterY = 850;
+        const lyricCenterY = (lyricClipTop + lyricClipBottom) / 2;
         const drawLyric = (idx, centerY, opacity, blur) => {
           if (idx < 0 || idx >= lyrics.length || opacity <= 0.001) return;
           const lines = lyricLayouts[idx];
@@ -1000,7 +1000,13 @@
           ctx.restore();
         };
 
-        for (let offset = -1; offset <= 3; offset++) {
+        // Ekran balandligiga sig'adigan eng ko'p toq sondagi satrlarni chiqaramiz.
+        // Ikki qatorli matnlar uchun ham har bir slotga yetarli joy qoldiriladi.
+        const visibleRowCount = Math.max(3, 2 * Math.floor(
+          ((lyricClipBottom - lyricClipTop) / lyricRowSpacing - 1) / 2
+        ) + 1);
+        const visibleHalfRange = Math.floor(visibleRowCount / 2);
+        for (let offset = -visibleHalfRange; offset <= visibleHalfRange; offset++) {
           const idx = curIdx + offset;
           const distance = Math.abs(offset - transitionProgress);
           const slotY = lyricCenterY + (offset - transitionProgress) * lyricRowSpacing;
