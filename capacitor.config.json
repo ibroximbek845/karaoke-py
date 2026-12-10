@@ -1,0 +1,13 @@
+{
+  "appId": "com.lyriq.karaoke",
+  "appName": "LYRIQ",
+  "webDir": "www",
+  "server": {
+    "url": "https://ibroximbek845.github.io/karaoke-py/",
+    "cleartext": false,
+    "allowNavigation": [
+      "ibroximbek845.github.io"
+    ],
+    "errorPath": "offline.html"
+  }
+}
