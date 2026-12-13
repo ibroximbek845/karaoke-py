@@ -272,6 +272,19 @@
       <p id="downloadFormatNote" class="text-[11px] text-gray-400">Agar yuklanmasa, havolani bosib videoni oching va brauzerdan saqlang.</p>
     </div>
 
+    <!-- EXPORT SIFATI -->
+    <section class="bg-[#121620] border border-gray-800/80 rounded-2xl p-4 shadow-xl space-y-3">
+      <h2 class="text-xs font-bold text-gray-300 uppercase tracking-wider">Video eksport sifati</h2>
+      <label for="exportPreset" class="text-[11px] text-gray-400">Telefoningizga mos render rejimini tanlang</label>
+      <select id="exportPreset" class="w-full bg-[#0a0d14] border border-gray-700 rounded-xl p-3 text-sm text-white">
+        <option value="1080p60" selected>1080p · 60 FPS — Tavsiya</option>
+        <option value="1080p30">1080p · 30 FPS — Kamroq yuk</option>
+        <option value="720p60">720p · 60 FPS — Qotish bo‘lsa</option>
+        <option value="1080p120">1080p · 120 FPS — Tajriba (120Hz qurilma talab qiladi)</option>
+      </select>
+      <p class="text-[10px] text-gray-400 leading-relaxed">120 FPS faqat telefon, brauzer va video yozish qurilmasi haqiqiy 120 kadr/soniyani qo‘llasa ishlaydi. Aks holda haqiqiy tezlik pastroq bo‘lishi mumkin.</p>
+    </section>
+
     <!-- TUGMA -->
     <button id="renderBtn" class="w-full py-4 bg-gradient-to-r from-emerald-500 via-teal-500 to-cyan-600 rounded-2xl font-black text-sm uppercase tracking-wider text-white shadow-xl shadow-emerald-950 active:scale-95 transition">
       🎬 Videoni Chiqarish (Yuklab olish & Kanalga tashlash)
@@ -339,6 +352,7 @@
     const bgOpacitySlider = document.getElementById('bgOpacitySlider');
     const bgOpacityDisplay = document.getElementById('bgOpacityDisplay');
     const renderBtn = document.getElementById('renderBtn');
+    const exportPreset = document.getElementById('exportPreset');
     const renderProgress = document.getElementById('renderProgress');
     const progressText = document.getElementById('progressText');
     const progressBar = document.getElementById('progressBar');
@@ -613,11 +627,13 @@
       downloadReady.classList.add('hidden');
       progressBar.style.width = '0%';
 
-      // Full HD vertikal eksport: 1080x1920, 30 FPS.
-      // 30 FPS telefon yukini nazorat qiladi, 1080p esa matnni tiniq saqlaydi.
-      const OUTPUT_WIDTH = 1080;
-      const OUTPUT_HEIGHT = 1920;
-      const OUTPUT_FPS = 30;
+      // Export preset: resolution and target frame rate are selected by the user.
+      // 120 FPS is experimental: Canvas capture and MediaRecorder may be capped by device/browser.
+      const preset = exportPreset ? exportPreset.value : '1080p60';
+      const OUTPUT_WIDTH = preset === '720p60' ? 720 : 1080;
+      const OUTPUT_HEIGHT = preset === '720p60' ? 1280 : 1920;
+      const OUTPUT_FPS = preset === '1080p30' ? 30 : (preset === '1080p120' ? 120 : 60);
+      const OUTPUT_BITRATE = OUTPUT_FPS === 120 ? 28000000 : (OUTPUT_FPS === 60 ? 18000000 : 12000000);
       renderCanvas.width = OUTPUT_WIDTH;
       renderCanvas.height = OUTPUT_HEIGHT;
       const ctx = renderCanvas.getContext('2d', {
@@ -687,7 +703,7 @@
       try {
         recorder = new MediaRecorder(combinedStream, {
           mimeType: mime,
-          videoBitsPerSecond: 12000000
+          videoBitsPerSecond: OUTPUT_BITRATE
         });
       } catch (recordSetupError) {
         canvasStream.getTracks().forEach(track => track.stop());
@@ -747,7 +763,7 @@
           .replace(/[\\/:*?"<>|]+/g, '_').trim().slice(0, 60) || fallback;
         downloadVideoLink.href = latestDownloadUrl;
         downloadVideoLink.download = safeName(artistName.value, 'Track') + '_' +
-          safeName(trackTitle.value, 'Vibe') + '_60fps.' + extension;
+          safeName(trackTitle.value, 'Vibe') + '_' + OUTPUT_WIDTH + 'p_' + OUTPUT_FPS + 'fps.' + extension;
         downloadVideoLink.textContent = '⬇️ Videoni yuklab olish (' + extension.toUpperCase() + ')';
         downloadFormatNote.textContent = extension === 'webm'
           ? 'Brauzeringiz WEBM formatini tanladi. Yuklab oling; MP4 deb nomini o‘zgartirmang.'
@@ -830,7 +846,7 @@
 
       // Bitta doimiy Apple Music uslubidagi shrift o'lchami barcha satrlarga qo'llanadi.
       // Uzun matn ikki qatorga bo'linadi; satr uzunligi sababli shrift kichraytirilmaydi.
-      const commonFontPx = 68;
+      const commonFontPx = OUTPUT_WIDTH === 720 ? 46 : 68;
       const commonFont = `800 ${commonFontPx}px Montserrat, sans-serif`;
       const lyricLayouts = lyrics.map(item => {
         const wrapped = wrapLyricText(item.text, commonFont);
@@ -874,8 +890,8 @@
 
       function drawFrame(timestamp = performance.now()) {
         if (isFinished) return;
-        // Telefon 30 FPSdan tez chizishga majburlanmaydi.
-        if (lastDrawTimestamp && timestamp - lastDrawTimestamp < (1000 / OUTPUT_FPS) - 1) {
+        // Limit drawing to the selected target frame rate; the device may deliver less.
+        if (lastDrawTimestamp && timestamp - lastDrawTimestamp < (1000 / OUTPUT_FPS) - 0.5) {
           requestAnimationFrame(drawFrame);
           return;
         }
@@ -900,7 +916,7 @@
         if (currSec !== lastProgressSecond) {
           lastProgressSecond = currSec;
           progressBar.style.width = `${percent}%`;
-          progressText.innerText = `⏳ Full HD 30 FPS: ${currSec}s / ${totalSec}s (Ekranni yopmang)`;
+          progressText.innerText = `⏳ ${OUTPUT_WIDTH}p · ${OUTPUT_FPS} FPS maqsad: ${currSec}s / ${totalSec}s (ekranni ochiq qoldiring)`;
         }
 
         // 1. Oldindan tayyorlangan fon — har kadrda qayta hisoblanmaydi.
@@ -992,7 +1008,9 @@
           ctx.textAlign = "left";
           ctx.textBaseline = "middle";
           ctx.globalAlpha = opacity;
-          ctx.filter = blur > 0.01 ? "blur(" + blur + "px)" : "none";
+          // Blur filters on multiple 1080p text rows were a major GPU bottleneck on phones.
+          // Use opacity and scale-free typography instead for smoother frame delivery.
+          ctx.filter = "none";
           ctx.fillStyle = "#ffffff";
           lines.forEach((line, lineIndex) => {
             ctx.fillText(line, 100, firstY + lineIndex * lyricLineHeight, 880);
@@ -1024,7 +1042,7 @@
           else if (offset === 1) opacity = 0.48 + rowProgress * 0.52;
           else if (offset < 0) opacity = Math.max(0.18, 0.42 - distance * 0.08);
           else opacity = Math.max(0.22, 0.52 - distance * 0.10);
-          const blur = offset === 0 ? rowProgress * 1.2 : Math.min(2.8, distance * 0.65);
+          const blur = 0;
           drawLyric(idx, slotY, opacity, blur);
         }
         ctx.restore();
@@ -1046,7 +1064,7 @@
         // 6. PASTKI TIKTOK BRENDINGI
         ctx.fillStyle = "rgba(255,255,255,0.4)";
         ctx.font = "700 24px monospace";
-        ctx.fillText("9:16 60FPS HD", 100, 1855);
+        ctx.fillText("9:16 " + OUTPUT_WIDTH + "p " + OUTPUT_FPS + "FPS", 100, 1855);
         ctx.textAlign = "right";
         ctx.fillText("@MS.MUSIC", 980, 1855);
 
