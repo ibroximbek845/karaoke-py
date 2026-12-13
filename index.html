@@ -3,21 +3,18 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>VibeStudio Pro - 1M Viral 60FPS Studio</title>
+  <title>LYRIQ — Music Video Studio</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Montserrat:wght@700;800;900&family=Poppins:wght@700;800&family=Inter:wght@600;800&display=swap" rel="stylesheet">
-
+  <!-- Use device-native fonts so preview and export do not change when external font servers are slow or unavailable. -->
   <style>
     body {
       background-color: #080a0f;
       color: #ffffff;
-      font-family: 'Inter', sans-serif;
+      font-family: Arial, Helvetica, sans-serif;
       -webkit-tap-highlight-color: transparent;
       user-select: none;
     }
-    .font-montserrat { font-family: 'Montserrat', sans-serif; }
+    .font-montserrat { font-family: Arial, Helvetica, sans-serif; }
     .lyrics-viewport {
       height: 272px;
       overflow: hidden;
@@ -69,8 +66,8 @@
     <div class="flex items-center gap-2.5">
       <div class="w-8 h-8 rounded-full bg-gradient-to-tr from-rose-600 via-pink-500 to-amber-400 flex items-center justify-center font-black text-sm shadow-lg shadow-rose-600/30">V</div>
       <div>
-        <h1 class="text-base font-black tracking-wide leading-tight">VibeStudio Pro</h1>
-        <p class="text-[10px] text-emerald-400 font-bold">● 1M Viral 60 FPS Engine</p>
+        <h1 class="text-base font-black tracking-wide leading-tight">LYRIQ</h1>
+        <p class="text-[10px] text-emerald-400 font-bold">● Music Video Studio</p>
       </div>
     </div>
 
@@ -252,7 +249,7 @@
             <div id="prevProgressLine" class="bg-white h-full rounded-full transition-all duration-150" style="width: 35%"></div>
           </div>
           <div class="flex items-center justify-between text-[9px] font-mono tracking-widest uppercase opacity-50">
-            <span>9:16 30FPS FULL HD</span>
+            <span>9:16 · FULL HD</span>
             <span>@MS.MUSIC</span>
           </div>
         </div>
@@ -642,6 +639,8 @@
       });
       ctx.imageSmoothingEnabled = true;
       ctx.imageSmoothingQuality = 'high';
+      // Keep the 1080x1920 design coordinate system at every export resolution.
+      ctx.scale(OUTPUT_WIDTH / 1080, OUTPUT_HEIGHT / 1920);
 
       const validTimes = lyrics.map(l => parseFloat(l.time)).filter(t => !isNaN(t));
       const lastLyricTime = Math.max(...validTimes);
@@ -814,11 +813,11 @@
       function fitHeaderFont(text, weight, startSize, minSize) {
         let size = startSize;
         while (size > minSize) {
-          ctx.font = weight + " " + size + "px Montserrat, sans-serif";
+          ctx.font = weight + " " + size + "px Arial, Helvetica, sans-serif";
           if (ctx.measureText(text).width <= 880) break;
           size -= 2;
         }
-        return weight + " " + size + "px Montserrat, sans-serif";
+        return weight + " " + size + "px Arial, Helvetica, sans-serif";
       }
       const artistFont = fitHeaderFont(artistText, 900, 52, 34);
       const titleFont = fitHeaderFont(titleText, 700, 48, 32);
@@ -847,7 +846,7 @@
       // Bitta doimiy Apple Music uslubidagi shrift o'lchami barcha satrlarga qo'llanadi.
       // Uzun matn ikki qatorga bo'linadi; satr uzunligi sababli shrift kichraytirilmaydi.
       const commonFontPx = OUTPUT_WIDTH === 720 ? 46 : 68;
-      const commonFont = `800 ${commonFontPx}px Montserrat, sans-serif`;
+      const commonFont = `800 ${commonFontPx}px Arial, Helvetica, sans-serif`;
       const lyricLayouts = lyrics.map(item => {
         const wrapped = wrapLyricText(item.text, commonFont);
         if (wrapped.length <= 2) return wrapped;
@@ -866,6 +865,25 @@
       if (bgImageObj) {
         backgroundCtx.drawImage(bgImageObj, 0, 0, 1080, 1920);
         backgroundCtx.fillStyle = 'rgba(0,0,0,' + (1 - bgImageVisibility) + ')';
+        backgroundCtx.fillRect(0, 0, 1080, 1920);
+      } else if (coverImageObj && coverImageObj.complete && coverImageObj.naturalWidth > 0) {
+        // Apple Music-inspired artwork ambience: blur the cover once before recording,
+        // never run a large blur filter on every video frame.
+        backgroundCtx.save();
+        backgroundCtx.filter = "blur(64px) brightness(0.58) saturate(1.18)";
+        const coverRatio = coverImageObj.width / coverImageObj.height;
+        const canvasRatio = 1080 / 1920;
+        let drawW = 1080, drawH = 1920, drawX = 0, drawY = 0;
+        if (coverRatio > canvasRatio) {
+          drawW = 1920 * coverRatio;
+          drawX = (1080 - drawW) / 2;
+        } else {
+          drawH = 1080 / coverRatio;
+          drawY = (1920 - drawH) / 2;
+        }
+        backgroundCtx.drawImage(coverImageObj, drawX, drawY, drawW, drawH);
+        backgroundCtx.restore();
+        backgroundCtx.fillStyle = "rgba(5,7,12,0.34)";
         backgroundCtx.fillRect(0, 0, 1080, 1920);
       } else {
         const backgroundGradient = backgroundCtx.createRadialGradient(540, 960, 100, 540, 960, 1000);
@@ -936,7 +954,7 @@
           ctx.fillStyle = coverGradient;
           ctx.fillRect(100, 145, 150, 150);
           ctx.fillStyle = "rgba(255,255,255,0.9)";
-          ctx.font = "700 82px Montserrat, sans-serif";
+          ctx.font = "700 82px Arial, Helvetica, sans-serif";
           ctx.textAlign = "center";
           ctx.textBaseline = "middle";
           ctx.fillText("♫", 175, 220);
@@ -956,7 +974,7 @@
         ctx.fillStyle = "rgba(255,255,255,0.28)";
         ctx.fillRect(100, 355, 880, 2);
         ctx.fillStyle = "#aeb9c9";
-        ctx.font = "700 24px Montserrat, sans-serif";
+        ctx.font = "700 24px Arial, Helvetica, sans-serif";
         ctx.fillText("LYRICS", 100, 425);
         const waveTime = audio.currentTime * 8;
         ctx.fillStyle = "#10b981";
