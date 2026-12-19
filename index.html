@@ -219,7 +219,7 @@
     <!-- 4. JONLI NATIJA -->
     <section class="bg-[#121620] border border-gray-800/80 rounded-2xl p-4 shadow-xl space-y-3">
       <div class="flex items-center justify-between">
-        <h2 class="text-xs font-bold text-gray-300 uppercase tracking-wider">Jonli TikTok 9:16 Ko‘rinishi</h2>
+        <h2 class="text-xs font-bold text-gray-300 uppercase tracking-wider">Jonli video 1:1 Ko‘rinishi</h2>
         <span class="text-[10px] text-emerald-400 bg-emerald-950/60 border border-emerald-800/60 px-2 py-0.5 rounded-full font-bold">● Silliq Lerp Scroll</span>
       </div>
 
@@ -249,7 +249,7 @@
             <div id="prevProgressLine" class="bg-white h-full rounded-full transition-all duration-150" style="width: 35%"></div>
           </div>
           <div class="flex items-center justify-between text-[9px] font-mono tracking-widest uppercase opacity-50">
-            <span>9:16 · FULL HD</span>
+            <span>1:1 · FULL HD</span>
             <span>@MS.MUSIC</span>
           </div>
         </div>
@@ -292,7 +292,7 @@
 
 
   <!-- Maxfiy Canvas 1080x1080 (Barqaror 60 FPS Render) -->
-  <canvas id="renderCanvas" width="1080" height="1920" class="hidden"></canvas>
+  <canvas id="renderCanvas" width="1080" height="1080" class="hidden"></canvas>
 
   <script src="https://cdn.jsdelivr.net/npm/fix-webm-duration@1.0.6/fix-webm-duration.js"></script>
   <script>
@@ -647,7 +647,7 @@
     artistName.addEventListener('input', renderLivePreview);
 
     // ==========================================
-    // 1M VIRAL 1080x1920 60 FPS RENDER ENGINE
+    // LYRIQ SQUARE 1080x1080 SMOOTH RENDER ENGINE
     // ==========================================
     renderBtn.addEventListener('click', async () => {
       if (!audio.src) return alert("Iltimos, avval audio fayl yuklang!");
@@ -678,7 +678,7 @@
       });
       ctx.imageSmoothingEnabled = true;
       ctx.imageSmoothingQuality = 'high';
-      // Keep the 1080x1920 design coordinate system at every export resolution.
+      // Keep a square 1080x1080 design coordinate system at every export resolution.
       ctx.scale(OUTPUT_WIDTH / 1080, OUTPUT_HEIGHT / 1080);
 
       const validTimes = lyrics.map(l => parseFloat(l.time)).filter(t => !isNaN(t));
@@ -895,7 +895,7 @@
       // Har bir satrga ikki qatorgacha joy; bir xil shrift o'lchami saqlanadi.
       const lyricRowSpacing = Math.max(172, lyricLineHeight * 2 + 28);
 
-      // Fonni bir marta alohida 1080x1920 canvasga tayyorlaymiz.
+      // Fonni bir marta alohida 1080x1080 canvasga tayyorlaymiz.
       // Har kadrda katta rasmni qayta masshtablash o'rniga tayyor fonni chizamiz.
       const backgroundCanvas = document.createElement('canvas');
       backgroundCanvas.width = 1080;
@@ -912,18 +912,18 @@
         backgroundCtx.filter = "blur(64px) brightness(0.58) saturate(1.18)";
         const coverRatio = coverImageObj.width / coverImageObj.height;
         const canvasRatio = 1;
-        let drawW = 1080, drawH = 1920, drawX = 0, drawY = 0;
+        let drawW = 1080, drawH = 1080, drawX = 0, drawY = 0;
         if (coverRatio > canvasRatio) {
-          drawW = 1920 * coverRatio;
+          drawW = 1080 * coverRatio;
           drawX = (1080 - drawW) / 2;
         } else {
           drawH = 1080 / coverRatio;
-          drawY = (1920 - drawH) / 2;
+          drawY = (1080 - drawH) / 2;
         }
         backgroundCtx.drawImage(coverImageObj, drawX, drawY, drawW, drawH);
         backgroundCtx.restore();
         backgroundCtx.fillStyle = "rgba(5,7,12,0.34)";
-        backgroundCtx.fillRect(0, 0, 1080, 1920);
+        backgroundCtx.fillRect(0, 0, 1080, 1080);
       } else {
         const backgroundGradient = backgroundCtx.createRadialGradient(540, 540, 80, 540, 540, 760);
         backgroundGradient.addColorStop(0, selectedBgColor);
