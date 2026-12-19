@@ -223,7 +223,7 @@
         <span class="text-[10px] text-emerald-400 bg-emerald-950/60 border border-emerald-800/60 px-2 py-0.5 rounded-full font-bold">● Silliq Lerp Scroll</span>
       </div>
 
-      <div id="previewCard" class="w-full aspect-[9/16] max-h-[520px] rounded-2xl p-5 flex flex-col justify-between border border-gray-800 shadow-2xl relative overflow-hidden bg-[#1f0814] bg-cover bg-center transition-all duration-300">
+      <div id="previewCard" class="w-full aspect-square max-h-[520px] rounded-2xl p-5 flex flex-col justify-between border border-gray-800 shadow-2xl relative overflow-hidden bg-[#1f0814] bg-cover bg-center transition-all duration-300">
         <div id="bgOverlay" class="absolute inset-0 bg-black/40 backdrop-blur-[2px] hidden"></div>
         <div class="z-10 flex items-center gap-3 min-h-[88px] rounded-xl bg-black/20 p-2.5 border border-white/10 backdrop-blur-sm">
           <label for="coverImageInput" title="Muqova rasmini yuklash" class="w-[68px] h-[68px] rounded-lg overflow-hidden shrink-0 bg-gradient-to-br from-rose-500/40 to-indigo-500/40 border border-white/20 shadow-lg cursor-pointer active:scale-95 transition">
@@ -291,7 +291,7 @@
 
 
 
-  <!-- Maxfiy Canvas 1080x1920 (Barqaror 60 FPS Render) -->
+  <!-- Maxfiy Canvas 1080x1080 (Barqaror 60 FPS Render) -->
   <canvas id="renderCanvas" width="1080" height="1920" class="hidden"></canvas>
 
   <script src="https://cdn.jsdelivr.net/npm/fix-webm-duration@1.0.6/fix-webm-duration.js"></script>
@@ -667,7 +667,7 @@
       // 120 FPS is experimental: Canvas capture and MediaRecorder may be capped by device/browser.
       const preset = exportPreset ? exportPreset.value : '1080p60';
       const OUTPUT_WIDTH = preset === '720p60' ? 720 : 1080;
-      const OUTPUT_HEIGHT = preset === '720p60' ? 1280 : 1920;
+      const OUTPUT_HEIGHT = OUTPUT_WIDTH;
       const OUTPUT_FPS = preset === '1080p30' ? 30 : (preset === '1080p120' ? 120 : 60);
       const OUTPUT_BITRATE = OUTPUT_FPS === 120 ? 28000000 : (OUTPUT_FPS === 60 ? 18000000 : 12000000);
       renderCanvas.width = OUTPUT_WIDTH;
@@ -679,7 +679,7 @@
       ctx.imageSmoothingEnabled = true;
       ctx.imageSmoothingQuality = 'high';
       // Keep the 1080x1920 design coordinate system at every export resolution.
-      ctx.scale(OUTPUT_WIDTH / 1080, OUTPUT_HEIGHT / 1920);
+      ctx.scale(OUTPUT_WIDTH / 1080, OUTPUT_HEIGHT / 1080);
 
       const validTimes = lyrics.map(l => parseFloat(l.time)).filter(t => !isNaN(t));
       const lastLyricTime = Math.max(...validTimes);
@@ -841,7 +841,7 @@
 
       // Og'ir hisob-kitoblarni har kadrda emas, render boshlanishidan oldin bajaramiz.
       await document.fonts.ready;
-      const yBase = 900 + parseInt(posSlider.value, 10) * 2;
+      const yBase = 540 + parseInt(posSlider.value, 10) * 2;
       const bgImageVisibility = Number(bgOpacitySlider.value) / 100;
       const requestedFontPx = parseInt(fontSizeSlider.value, 10) * 2.4;
       const artistText = artistName.value.trim() || "Manuş Baba";
@@ -884,7 +884,7 @@
 
       // Bitta doimiy Apple Music uslubidagi shrift o'lchami barcha satrlarga qo'llanadi.
       // Uzun matn ikki qatorga bo'linadi; satr uzunligi sababli shrift kichraytirilmaydi.
-      const commonFontPx = OUTPUT_WIDTH === 720 ? 46 : 68;
+      const commonFontPx = OUTPUT_WIDTH === 720 ? 42 : 62;
       const commonFont = `800 ${commonFontPx}px Arial, Helvetica, sans-serif`;
       const lyricLayouts = lyrics.map(item => {
         const wrapped = wrapLyricText(item.text, commonFont);
@@ -893,25 +893,25 @@
       });
       const lyricLineHeight = commonFontPx * 1.20;
       // Har bir satrga ikki qatorgacha joy; bir xil shrift o'lchami saqlanadi.
-      const lyricRowSpacing = Math.max(200, lyricLineHeight * 2 + 36);
+      const lyricRowSpacing = Math.max(172, lyricLineHeight * 2 + 28);
 
       // Fonni bir marta alohida 1080x1920 canvasga tayyorlaymiz.
       // Har kadrda katta rasmni qayta masshtablash o'rniga tayyor fonni chizamiz.
       const backgroundCanvas = document.createElement('canvas');
       backgroundCanvas.width = 1080;
-      backgroundCanvas.height = 1920;
+      backgroundCanvas.height = 1080;
       const backgroundCtx = backgroundCanvas.getContext('2d', { alpha: false });
       if (bgImageObj) {
-        backgroundCtx.drawImage(bgImageObj, 0, 0, 1080, 1920);
+        backgroundCtx.drawImage(bgImageObj, 0, 0, 1080, 1080);
         backgroundCtx.fillStyle = 'rgba(0,0,0,' + (1 - bgImageVisibility) + ')';
-        backgroundCtx.fillRect(0, 0, 1080, 1920);
+        backgroundCtx.fillRect(0, 0, 1080, 1080);
       } else if (coverImageObj && coverImageObj.complete && coverImageObj.naturalWidth > 0) {
         // Apple Music-inspired artwork ambience: blur the cover once before recording,
         // never run a large blur filter on every video frame.
         backgroundCtx.save();
         backgroundCtx.filter = "blur(64px) brightness(0.58) saturate(1.18)";
         const coverRatio = coverImageObj.width / coverImageObj.height;
-        const canvasRatio = 1080 / 1920;
+        const canvasRatio = 1;
         let drawW = 1080, drawH = 1920, drawX = 0, drawY = 0;
         if (coverRatio > canvasRatio) {
           drawW = 1920 * coverRatio;
@@ -925,7 +925,7 @@
         backgroundCtx.fillStyle = "rgba(5,7,12,0.34)";
         backgroundCtx.fillRect(0, 0, 1080, 1920);
       } else {
-        const backgroundGradient = backgroundCtx.createRadialGradient(540, 960, 100, 540, 960, 1000);
+        const backgroundGradient = backgroundCtx.createRadialGradient(540, 540, 80, 540, 540, 760);
         backgroundGradient.addColorStop(0, selectedBgColor);
         backgroundGradient.addColorStop(1, "#171923");
         backgroundCtx.fillStyle = backgroundGradient;
@@ -983,21 +983,21 @@
         // 2. MUQOVA + IJROCHI + QO'SHIQ NOMI — bitta ixcham yuqori karta.
         ctx.save();
         ctx.beginPath();
-        ctx.roundRect(100, 145, 150, 150, 20);
+        ctx.roundRect(80, 65, 120, 120, 18);
         ctx.clip();
         if (coverImageObj && coverImageObj.complete && coverImageObj.naturalWidth > 0) {
-          ctx.drawImage(coverImageObj, 100, 145, 150, 150);
+          ctx.drawImage(coverImageObj, 80, 65, 120, 120);
         } else {
-          const coverGradient = ctx.createLinearGradient(100, 145, 250, 295);
+          const coverGradient = ctx.createLinearGradient(80, 65, 200, 185);
           coverGradient.addColorStop(0, "#be345b");
           coverGradient.addColorStop(1, "#37306d");
           ctx.fillStyle = coverGradient;
-          ctx.fillRect(100, 145, 150, 150);
+          ctx.fillRect(80, 65, 120, 120);
           ctx.fillStyle = "rgba(255,255,255,0.9)";
           ctx.font = "700 82px Arial, Helvetica, sans-serif";
           ctx.textAlign = "center";
           ctx.textBaseline = "middle";
-          ctx.fillText("♫", 175, 220);
+          ctx.fillText("♫", 140, 125);
         }
         ctx.restore();
         ctx.textAlign = "left";
@@ -1006,22 +1006,22 @@
         ctx.font = artistFont;
         ctx.shadowColor = "rgba(0,0,0,0.35)";
         ctx.shadowBlur = 14;
-        ctx.fillText(artistText, 285, 205, 690);
+        ctx.fillText(artistText, 230, 115, 770);
         ctx.shadowBlur = 0;
         ctx.fillStyle = "#dbe3ef";
         ctx.font = titleFont;
-        ctx.fillText(titleText, 285, 270, 690);
+        ctx.fillText(titleText, 230, 170, 770);
         ctx.fillStyle = "rgba(255,255,255,0.28)";
-        ctx.fillRect(100, 355, 880, 2);
+        ctx.fillRect(80, 230, 920, 2);
         ctx.fillStyle = "#aeb9c9";
         ctx.font = "700 24px Arial, Helvetica, sans-serif";
-        ctx.fillText("LYRICS", 100, 425);
+        ctx.fillText("LYRICS", 80, 290);
         const waveTime = audio.currentTime * 8;
         ctx.fillStyle = "#10b981";
         for (let b = 0; b < 4; b++) {
           const barH = 9 + Math.sin(waveTime + b * 1.4) * 7;
-          const barX = Math.min(285 + titleWidth + 18 + b * 10, 950);
-          ctx.fillRect(barX, 270 - barH, 5, barH);
+          const barX = Math.min(230 + titleWidth + 18 + b * 10, 950);
+          ctx.fillRect(barX, 170 - barH, 5, barH);
         }
 
         // 3. FAOL SATR: vaqtlar bo'yicha binary search — barcha satrlarni
@@ -1050,8 +1050,8 @@
 
         // MATN UCHUN QAT'IY HUDUD: sarlavha qismiga hech qachon chiqmaydi.
         // Canvas clip matnning yuqoriga siljigan qismini ham chegara ortida yashiradi.
-        const lyricClipTop = 470;
-        const lyricClipBottom = 1840;
+        const lyricClipTop = 320;
+        const lyricClipBottom = 930;
         ctx.save();
         ctx.beginPath();
         ctx.rect(70, lyricClipTop, 940, lyricClipBottom - lyricClipTop);
@@ -1108,20 +1108,20 @@
         
         ctx.fillStyle = "rgba(255, 255, 255, 0.15)";
         ctx.beginPath();
-        ctx.roundRect(100, 1810, progWidth, 6, 3);
+        ctx.roundRect(100, 980, progWidth, 6, 3);
         ctx.fill();
 
         ctx.fillStyle = "#ffffff";
         ctx.beginPath();
-        ctx.roundRect(100, 1810, progWidth * currentProgress, 6, 3);
+        ctx.roundRect(100, 980, progWidth * currentProgress, 6, 3);
         ctx.fill();
 
         // 6. PASTKI TIKTOK BRENDINGI
         ctx.fillStyle = "rgba(255,255,255,0.4)";
         ctx.font = "700 24px monospace";
-        ctx.fillText("9:16 " + OUTPUT_WIDTH + "p " + OUTPUT_FPS + "FPS", 100, 1855);
+        ctx.fillText("1:1 " + OUTPUT_WIDTH + "p " + OUTPUT_FPS + "FPS", 100, 1035);
         ctx.textAlign = "right";
-        ctx.fillText("@MS.MUSIC", 980, 1855);
+        ctx.fillText("@MS.MUSIC", 980, 1035);
 
         requestAnimationFrame(drawFrame);
       }
