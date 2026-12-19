@@ -26,7 +26,7 @@
       display: flex;
       flex-direction: column;
       gap: 20px;
-      transition: transform 0.52s cubic-bezier(0.22, 1, 0.36, 1);
+      transition: none;
       will-change: transform;
     }
     .lyric-row {
@@ -584,21 +584,60 @@
       updatePreviewScroll(audio.currentTime || 0);
     }
 
-    function updatePreviewScroll(currTime) {
-      if (lyrics.length === 0) return;
-      let curIdx = -1;
-      for (let i = 0; i < lyrics.length; i++) {
-        if (lyrics[i].time !== null && currTime >= lyrics[i].time) curIdx = i;
+    function getPreviewScrollPosition(currTime) {
+      if (!lyrics.length) return 0;
+      const times = lyrics.map(item => Number(item.time));
+      let low = 0, high = times.length;
+      while (low < high) {
+        const mid = (low + high) >>> 1;
+        if (times[mid] <= currTime) low = mid + 1;
+        else high = mid;
       }
-      if (curIdx !== -1) {
-        lyrics.forEach((_, idx) => {
-          const el = document.getElementById(`prev-line-${idx}`);
-          if (!el) return;
-          el.className = idx === curIdx ? 'lyric-row lyric-active' : 'lyric-row lyric-inactive';
-        });
-        previewLyricsContainer.style.transform = `translateY(-${curIdx * 132}px)`;
+      const curIdx = Math.max(0, low - 1);
+      if (curIdx >= lyrics.length - 1 || !Number.isFinite(times[curIdx])) return curIdx;
+      const nextTime = times[curIdx + 1];
+      const currentTime = times[curIdx];
+      const interval = nextTime - currentTime;
+      if (!(interval > 0)) return curIdx;
+      const duration = Math.min(0.52, Math.max(0.24, interval * 0.38));
+      const start = nextTime - duration;
+      const t = Math.max(0, Math.min(1, (currTime - start) / duration));
+      const eased = t * t * (3 - 2 * t);
+      return curIdx + eased;
+    }
+
+    function updatePreviewScroll(currTime) {
+      if (!lyrics.length) return;
+      const position = getPreviewScrollPosition(currTime);
+      const activeIdx = Math.max(0, Math.min(lyrics.length - 1, Math.round(position)));
+      lyrics.forEach((_, idx) => {
+        const el = document.getElementById(`prev-line-${idx}`);
+        if (!el) return;
+        const distance = Math.abs(idx - position);
+        el.className = idx === activeIdx ? 'lyric-row lyric-active' : 'lyric-row lyric-inactive';
+        el.style.opacity = String(Math.max(0.16, 1 - distance * 0.31));
+      });
+      previewLyricsContainer.style.transform = `translate3d(0, -${position * 132}px, 0)`;
+    }
+
+    let previewAnimationFrame = 0;
+    function previewAnimationLoop() {
+      if (!audio.paused && !audio.ended) {
+        updatePreviewScroll(audio.currentTime || 0);
+        previewAnimationFrame = requestAnimationFrame(previewAnimationLoop);
+      } else {
+        previewAnimationFrame = 0;
       }
     }
+    audio.addEventListener('play', () => {
+      if (!previewAnimationFrame) previewAnimationFrame = requestAnimationFrame(previewAnimationLoop);
+    });
+    audio.addEventListener('pause', () => {
+      if (previewAnimationFrame) cancelAnimationFrame(previewAnimationFrame);
+      previewAnimationFrame = 0;
+      updatePreviewScroll(audio.currentTime || 0);
+    });
+    audio.addEventListener('seeked', () => updatePreviewScroll(audio.currentTime || 0));
 
     fontSizeSlider.addEventListener('input', (e) => {
       fontSizeDisplay.innerText = `${e.target.value}px`;
@@ -908,8 +947,9 @@
 
       function drawFrame(timestamp = performance.now()) {
         if (isFinished) return;
-        // Limit drawing to the selected target frame rate; the device may deliver less.
-        if (lastDrawTimestamp && timestamp - lastDrawTimestamp < (1000 / OUTPUT_FPS) - 0.5) {
+        // Let the browser schedule frames naturally. The audio element remains the
+        // master clock; skipping frames here can create visible cadence judder.
+        if (lastDrawTimestamp && timestamp <= lastDrawTimestamp) {
           requestAnimationFrame(drawFrame);
           return;
         }
