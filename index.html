@@ -816,27 +816,6 @@
         downloadReady.scrollIntoView({ behavior: 'smooth', block: 'center' });
       };
 
-      let recordingStartedAt = 0;
-      try {
-        recordingStartedAt = performance.now();
-        recorder.start(250);
-        audio.currentTime = 0;
-        audio.playbackRate = 1.0;
-        audio.muted = false;
-        audio.volume = 1;
-        await audio.play();
-      } catch (playError) {
-        console.error('Could not start recording playback:', playError);
-        if (recorder.state !== 'inactive') recorder.stop();
-        else {
-          canvasStream.getTracks().forEach(track => track.stop());
-          renderBtn.disabled = false;
-          renderProgress.classList.add('hidden');
-        }
-        alert('Musiqa ijrosini boshlash imkonsiz. Avval yuqoridagi ▶ tugmasini bosib ovozni tekshiring, so‘ng render qiling.');
-        return;
-      }
-
       let isFinished = false;
       let lastProgressSecond = -1;
       let lastDrawTimestamp = 0;
@@ -1130,7 +1109,35 @@
         requestAnimationFrame(drawFrame);
       }
 
+      // Avval barcha tayyorgarlikni tugatib, birinchi to'liq kadrni chizamiz.
+      // Oldingi tartibda audio/yozuv fon, shrift va lyric layout tayyor bo'lishidan
+      // oldin boshlanardi; telefon shu paytda canvasni eski kadrda ushlab qolardi.
+      audio.pause();
+      audio.currentTime = 0;
+      audio.playbackRate = 1.0;
+      audio.muted = false;
+      audio.volume = 1;
+
+      // Birinchi kadr tayyor bo'lsin; keyin yozuv va musiqa birga boshlanadi.
       drawFrame();
+
+      let recordingStartedAt = 0;
+      try {
+        recordingStartedAt = performance.now();
+        recorder.start(250);
+        await audio.play();
+      } catch (playError) {
+        console.error('Could not start recording playback:', playError);
+        isFinished = true;
+        if (recorder.state !== 'inactive') recorder.stop();
+        else {
+          canvasStream.getTracks().forEach(track => track.stop());
+          renderBtn.disabled = false;
+          renderProgress.classList.add('hidden');
+        }
+        alert('Musiqa ijrosini boshlash imkonsiz. Avval yuqoridagi ▶ tugmasini bosib ovozni tekshiring, so‘ng render qiling.');
+        return;
+      }
     });
   </script>
 </body>
