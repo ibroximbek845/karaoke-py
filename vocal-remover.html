@@ -1,44 +1,122 @@
 <!DOCTYPE html>
 <html lang="uz">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#080a0f">
-  <title>LYRIQ — Minusovka</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <style>
-    body{background:#080a0f;color:#fff;font-family:Arial,Helvetica,sans-serif;-webkit-tap-highlight-color:transparent}
-  </style>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#080a0f"><title>LYRIQ — AI Minusovka</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:#080a0f;color:#f8fafc;font-family:Inter,ui-sans-serif,system-ui,-apple-system,sans-serif;-webkit-tap-highlight-color:transparent}
+.glass{background:linear-gradient(145deg,rgba(24,29,42,.96),rgba(12,15,23,.98));border:1px solid rgba(255,255,255,.08);box-shadow:0 18px 60px rgba(0,0,0,.28)}
+.drop{border:1px dashed rgba(244,63,94,.55);background:rgba(244,63,94,.055)}
+.progress{background:linear-gradient(90deg,#e11d48,#a855f7);transition:width .35s ease}
+button:disabled{opacity:.45;cursor:not-allowed}
+</style>
 </head>
 <body class="min-h-screen pb-12">
-  <header class="p-4 flex items-center justify-between border-b border-gray-800 bg-[#0e121a]/95 sticky top-0 z-20">
-    <a href="./index.html" class="text-xs font-bold text-gray-300">← LYRIQ editor</a>
-    <div class="text-right"><h1 class="font-black tracking-wide">LYRIQ</h1><p class="text-[10px] text-emerald-400">MINUSOVKA STUDIO</p></div>
-  </header>
-
-  <main class="max-w-md mx-auto p-4 space-y-5">
-    <section class="rounded-2xl border border-gray-800 bg-[#121620] p-5 space-y-3">
-      <p class="text-[10px] uppercase tracking-widest text-rose-400 font-black">AI vocal remover</p>
-      <h2 class="text-2xl font-black">Qo‘shiqdan xonanda ovozini olib tashla</h2>
-      <p class="text-sm leading-relaxed text-gray-400">Endi og‘ir AI modelini telefoningga yuklamaysan. Qo‘shiq bulutdagi AI servisida qayta ishlanadi, tayyor instrumentalni esa LYRIQ muharririga olib kelasan.</p>
-      <a href="https://www.sandbase.ai/tools/audio/vocal-remover" target="_blank" rel="noopener noreferrer" class="block w-full rounded-xl bg-gradient-to-r from-rose-600 to-fuchsia-600 py-4 text-center text-sm font-black">🎧 AI MINUSOVKANI OCHISH ↗</a>
-      <p class="text-[10px] leading-relaxed text-gray-500">Tashqi xizmat: SandBase. Bepul hisobda kunlik cheklangan sinovlar bor; limit tugasa, xizmat pullik API taklif qiladi. Narx va limitlar o‘zgarishi mumkin.</p>
-    </section>
-
-    <section class="rounded-2xl border border-gray-800 bg-[#121620] p-4 space-y-3">
-      <h3 class="font-black text-sm">Qanday ishlatasan?</h3>
-      <ol class="space-y-3 text-xs leading-relaxed text-gray-300 list-decimal pl-5">
-        <li><b>AI MINUSOVKANI OCHISH</b> tugmasini bos.</li>
-        <li>SandBase sahifasida qo‘shiq faylingni tanla va vocal remover jarayonini boshlagin.</li>
-        <li>Natijadan <b>Instrumental</b> trekni yuklab ol. Vokal faylini emas, instrumentalni tanla.</li>
-        <li>LYRIQ’ga qaytib, editor sahifasida yuklab olgan instrumental faylni audio sifatida tanla.</li>
-      </ol>
-    </section>
-
-    <section class="rounded-2xl border border-amber-900/60 bg-amber-950/20 p-4 space-y-2">
-      <p class="text-xs font-bold text-amber-300">Muhim: audio tashqi servisga yuboriladi</p>
-      <p class="text-[11px] leading-relaxed text-gray-400">Bu usulda qo‘shiq telefoningda emas, SandBase serverida qayta ishlanadi. Faqat foydalanish huquqing bor audio fayllarni yukla. Servisning joriy maxfiylik shartlari va bepul limitini yuklashdan oldin tekshir.</p>
-    </section>
-  </main>
-</body>
-</html>
+<header class="sticky top-0 z-30 border-b border-white/10 bg-[#090b11]/90 backdrop-blur-xl">
+ <div class="mx-auto flex max-w-2xl items-center justify-between px-4 py-4">
+  <a href="./index.html" class="text-xs font-bold text-slate-300">← LYRIQ editor</a>
+  <div class="text-right"><div class="text-sm font-black tracking-[.22em]">LYRIQ</div><div class="text-[9px] font-bold tracking-[.25em] text-rose-400">VOCAL ENGINE</div></div>
+ </div>
+</header>
+<main class="mx-auto max-w-2xl space-y-5 px-4 py-7">
+ <section class="space-y-3">
+  <div class="inline-flex items-center gap-2 rounded-full border border-rose-400/20 bg-rose-500/10 px-3 py-1 text-[10px] font-black tracking-widest text-rose-300"><span class="h-1.5 w-1.5 rounded-full bg-rose-400"></span> LYRIQ’NING O‘Z AI TIZIMI</div>
+  <h1 class="text-3xl font-black leading-tight sm:text-4xl">Qo‘shiqdan vokalni <span class="text-rose-400">ajratib ol.</span></h1>
+  <p class="max-w-xl text-sm leading-6 text-slate-400">Audio LYRIQ serveridagi Demucs AI modeli orqali qayta ishlanadi. Boshqa minusovka saytiga yo‘naltirilmaydi.</p>
+ </section>
+ <section class="glass space-y-4 rounded-3xl p-4 sm:p-6">
+  <input id="audioFile" type="file" accept="audio/*,.mp3,.wav,.m4a,.flac,.ogg,.aac" class="hidden">
+  <button id="chooseBtn" class="drop flex min-h-44 w-full flex-col items-center justify-center gap-3 rounded-2xl p-5 text-center">
+   <span class="flex h-14 w-14 items-center justify-center rounded-2xl bg-rose-500/15 text-3xl">♫</span>
+   <span class="text-base font-extrabold">Qo‘shiqni tanlash</span>
+   <span class="text-xs text-slate-400">MP3 · WAV · M4A · FLAC · 80 MB gacha</span>
+  </button>
+  <div id="selected" class="hidden rounded-xl border border-white/10 bg-black/20 p-3">
+   <div class="flex items-center gap-3"><span class="text-xl">🎵</span><div class="min-w-0 flex-1"><p id="fileName" class="truncate text-sm font-bold"></p><p id="fileSize" class="text-[10px] text-slate-500"></p></div><button id="changeBtn" class="text-xs font-bold text-rose-300">Almashtir</button></div>
+   <audio id="preview" controls class="mt-3 hidden w-full"></audio>
+  </div>
+  <button id="startBtn" disabled class="w-full rounded-xl bg-gradient-to-r from-rose-600 to-fuchsia-600 px-5 py-4 text-sm font-black shadow-lg shadow-rose-950/40">AI BILAN MINUSOVKA YARATISH</button>
+  <div id="jobPanel" class="hidden space-y-3 rounded-2xl border border-white/10 bg-black/20 p-4">
+   <div class="flex items-center justify-between gap-3"><span id="statusText" class="text-xs font-bold text-slate-200">Navbatda…</span><span id="percent" class="text-xs font-black tabular-nums text-rose-300">0%</span></div>
+   <div class="h-2 overflow-hidden rounded-full bg-white/10"><div id="bar" class="progress h-full w-0 rounded-full"></div></div>
+   <p id="detail" class="text-[11px] leading-5 text-slate-500">Server javobini kutyapmiz.</p>
+  </div>
+  <div id="resultPanel" class="hidden space-y-3 rounded-2xl border border-emerald-400/20 bg-emerald-500/5 p-4">
+   <div class="flex items-center gap-2 text-sm font-black text-emerald-300">✓ Minusovka tayyor</div>
+   <audio id="resultAudio" controls class="w-full"></audio>
+   <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
+    <button id="downloadBtn" class="rounded-xl bg-emerald-500 px-4 py-3 text-xs font-black text-black">⬇ MP3 YUKLAB OLISH</button>
+    <button id="editorBtn" class="rounded-xl border border-white/15 bg-white/5 px-4 py-3 text-xs font-black">LYRIQ EDITORIGA O‘TKAZISH →</button>
+   </div>
+  </div>
+  <p id="error" class="hidden rounded-xl border border-red-400/20 bg-red-500/10 p-3 text-xs leading-5 text-red-300"></p>
+ </section>
+ <section class="grid gap-3 sm:grid-cols-3">
+  <div class="glass rounded-2xl p-4"><div class="mb-2 text-xl">🧠</div><div class="text-xs font-extrabold">Demucs AI</div><p class="mt-1 text-[10px] leading-4 text-slate-500">Ochiq kodli audio source-separation modeli.</p></div>
+  <div class="glass rounded-2xl p-4"><div class="mb-2 text-xl">☁️</div><div class="text-xs font-extrabold">Serverda ishlaydi</div><p class="mt-1 text-[10px] leading-4 text-slate-500">Telefon protsessori va xotirasini qiynamaydi.</p></div>
+  <div class="glass rounded-2xl p-4"><div class="mb-2 text-xl">🎚️</div><div class="text-xs font-extrabold">Instrumental MP3</div><p class="mt-1 text-[10px] leading-4 text-slate-500">Natijani eshitib, saqlab yoki editorga uzat.</p></div>
+ </section>
+ <p class="text-center text-[10px] leading-5 text-slate-600">Audio fayl LYRIQ serveriga yuklanadi va vaqtinchalik qayta ishlanadi. Ishlangan fayllar serverda doimiy saqlash uchun mo‘ljallanmagan.</p>
+</main>
+<script>
+const API_BASE = (localStorage.getItem('lyriq_vocal_api') || 'https://lyriq-vocal-engine.onrender.com').replace(/\/$/,'');
+const fileInput=document.getElementById('audioFile'),chooseBtn=document.getElementById('chooseBtn'),changeBtn=document.getElementById('changeBtn');
+const startBtn=document.getElementById('startBtn'),selected=document.getElementById('selected'),fileName=document.getElementById('fileName'),fileSize=document.getElementById('fileSize');
+const preview=document.getElementById('preview'),jobPanel=document.getElementById('jobPanel'),statusText=document.getElementById('statusText'),detail=document.getElementById('detail'),percent=document.getElementById('percent'),bar=document.getElementById('bar'),errorBox=document.getElementById('error'),resultPanel=document.getElementById('resultPanel'),resultAudio=document.getElementById('resultAudio');
+let selectedFile=null,jobId=null,resultBlob=null,pollTimer=null;
+const fmt=n=>n<1024*1024?(n/1024).toFixed(0)+' KB':(n/1024/1024).toFixed(1)+' MB';
+function showError(s){errorBox.textContent=s;errorBox.classList.remove('hidden')}
+function clearError(){errorBox.classList.add('hidden');errorBox.textContent=''}
+function choose(){fileInput.click()}
+chooseBtn.addEventListener('click',choose);changeBtn.addEventListener('click',choose);
+fileInput.addEventListener('change',()=>{
+ const f=fileInput.files?.[0];if(!f)return;
+ clearError();resultPanel.classList.add('hidden');jobPanel.classList.add('hidden');
+ if(f.size>80*1024*1024){showError('Fayl 80 MB dan katta. Kichikroq audio tanla.');return}
+ selectedFile=f;fileName.textContent=f.name;fileSize.textContent=fmt(f.size);selected.classList.remove('hidden');startBtn.disabled=false;
+ const old=preview.src;if(old)URL.revokeObjectURL(old);preview.src=URL.createObjectURL(f);preview.classList.remove('hidden');
+});
+async function poll(){
+ try{
+  const r=await fetch(API_BASE+'/api/jobs/'+encodeURIComponent(jobId));const d=await r.json();
+  if(!r.ok)throw new Error(d.detail||'Vazifa holatini olishda xato.');
+  percent.textContent=d.progress+'%';bar.style.width=d.progress+'%';statusText.textContent=d.status==='queued'?'Navbatda…':d.status==='processing'?'AI ishlayapti…':d.status==='done'?'Tayyor!':'Xatolik';
+  detail.textContent=d.message||'';
+  if(d.status==='done'){
+   clearInterval(pollTimer);startBtn.disabled=false;
+   const response=await fetch(API_BASE+'/api/jobs/'+encodeURIComponent(jobId)+'/download');
+   if(!response.ok)throw new Error('Natijani yuklab olishda xato.');
+   resultBlob=await response.blob();const url=URL.createObjectURL(resultBlob);resultAudio.src=url;resultPanel.classList.remove('hidden');resultPanel.scrollIntoView({behavior:'smooth',block:'center'});
+  }else if(d.status==='error'){clearInterval(pollTimer);startBtn.disabled=false;showError(d.message||'AI ishlov berishda xato yuz berdi.')}
+  else pollTimer=setTimeout(poll,2500);
+ }catch(e){clearInterval(pollTimer);startBtn.disabled=false;showError(e.message||'Server bilan aloqa uzildi.')}
+}
+startBtn.addEventListener('click',async()=>{
+ if(!selectedFile)return;clearError();resultPanel.classList.add('hidden');jobPanel.classList.remove('hidden');startBtn.disabled=true;startBtn.textContent='AI ISHGA TUSHIRILMOQDA…';
+ statusText.textContent='Fayl serverga yuborilmoqda…';detail.textContent='Internet tezligiga qarab biroz vaqt olishi mumkin.';percent.textContent='0%';bar.style.width='0%';
+ try{
+  const form=new FormData();form.append('file',selectedFile);
+  const r=await fetch(API_BASE+'/api/separate',{method:'POST',body:form});const d=await r.json();
+  if(!r.ok)throw new Error(d.detail||'Server so‘rovni qabul qilmadi.');
+  jobId=d.id;startBtn.textContent='QAYTA MINUSOVKA YARATISH';poll();
+ }catch(e){startBtn.disabled=false;startBtn.textContent='AI BILAN MINUSOVKA YARATISH';showError(e.message||'Serverga ulanib bo‘lmadi.')}
+});
+document.getElementById('downloadBtn').addEventListener('click',()=>{
+ if(!resultBlob)return;const u=URL.createObjectURL(resultBlob),a=document.createElement('a');a.href=u;a.download='LYRIQ_instrumental.mp3';a.click();setTimeout(()=>URL.revokeObjectURL(u),30000);
+});
+document.getElementById('editorBtn').addEventListener('click',async()=>{
+ if(!resultBlob)return;
+ try{
+  const req=indexedDB.open('lyriq-media-v1',1);
+  req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains('audio'))req.result.createObjectStore('audio')};
+  req.onerror=()=>showError('Telefon xotirasiga uzatib bo‘lmadi. MP3 ni yuklab olib editor ichidan tanla.');
+  req.onsuccess=()=>{
+   const db=req.result,tx=db.transaction('audio','readwrite');tx.objectStore('audio').put({blob:resultBlob,name:'LYRIQ_instrumental.mp3'},'minusovka');
+   tx.oncomplete=()=>{db.close();location.href='./index.html?loadMinusovka=1'};
+   tx.onerror=()=>{db.close();showError('Audio faylni editorga uzatib bo‘lmadi. MP3 ni yuklab ol.')};
+  };
+ }catch(e){showError('Audio faylni editorga uzatib bo‘lmadi: '+e.message)}
+});
+</script>
+</body></html>
