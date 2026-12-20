@@ -9,7 +9,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg libsndfi
 WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
-COPY main.py .
 RUN mkdir -p /opt/torch-cache /tmp/lyriq-jobs
+# Download the separation model during image build, not on the user's first request.
+RUN python -c "from demucs.pretrained import get_model; get_model('htdemucs')"
+COPY main.py .
 EXPOSE 10000
 CMD ["sh", "-c", "uvicorn main:app --host 0.0.0.0 --port ${PORT:-10000}"]
