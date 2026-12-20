@@ -72,9 +72,12 @@
     </div>
 
 
-    <div class="flex bg-gray-900 border border-gray-800 rounded-xl p-0.5 text-xs font-bold">
+    <div class="flex items-center gap-2">
+      <a href="./vocal-remover.html" class="rounded-lg border border-rose-500/40 bg-rose-600/15 px-3 py-2 text-[10px] font-black text-rose-300">♫ MINUSOVKA</a>
+      <div class="flex bg-gray-900 border border-gray-800 rounded-xl p-0.5 text-xs font-bold">
       <button class="px-2.5 py-1 bg-rose-600 text-white rounded-lg shadow">UZ</button>
       <button class="px-2.5 py-1 text-gray-400">RU</button>
+      </div>
     </div>
   </header>
 
@@ -364,6 +367,40 @@
     audio.volume = 1;
     audio.preload = 'auto';
 
+    // Load a vocal-removed track passed from the separate AI minusovka page.
+    (async function loadPreparedMinusovka() {
+      if (new URLSearchParams(window.location.search).get('loadMinusovka') !== '1') return;
+      try {
+        const request = indexedDB.open('lyriq-media-v1', 1);
+        request.onupgradeneeded = () => {
+          if (!request.result.objectStoreNames.contains('audio')) request.result.createObjectStore('audio');
+        };
+        request.onsuccess = () => {
+          const db = request.result;
+          const tx = db.transaction('audio', 'readwrite');
+          const store = tx.objectStore('audio');
+          const getRequest = store.get('minusovka');
+          getRequest.onsuccess = () => {
+            const saved = getRequest.result;
+            if (saved && saved.blob instanceof Blob) {
+              const importedUrl = URL.createObjectURL(saved.blob);
+              audio.dataset.objectUrl = importedUrl;
+              audio.dataset.importedMinusovka = 'true';
+              audio.dataset.importedName = saved.name || 'LYRIQ_minusovka.wav';
+              audioFileName.innerText = audio.dataset.importedName;
+              audio.pause();
+              audio.src = importedUrl;
+              audio.load();
+              store.delete('minusovka');
+            }
+          };
+          tx.oncomplete = () => db.close();
+          tx.onerror = () => db.close();
+        };
+        request.onerror = () => console.error('Minusovka transfer database error:', request.error);
+      } catch (error) { console.error('Could not load prepared minusovka:', error); }
+    })();
+
     audioInput.addEventListener('change', (e) => {
       const file = e.target.files[0];
       if (file) {
@@ -372,6 +409,8 @@
           URL.revokeObjectURL(latestDownloadUrl);
           latestDownloadUrl = null;
         }
+        audio.dataset.importedMinusovka = 'false';
+        delete audio.dataset.importedName;
         audio.pause();
         audio.muted = false;
         audio.volume = 1;
@@ -390,7 +429,9 @@
       if (Number.isFinite(audio.duration) && audio.duration > 0) {
         seekSlider.max = audio.duration;
         totalTime.innerText = formatTime(audio.duration);
-        audioFileName.innerText = audioInput.files?.[0]?.name || 'Media tayyor — ijro etish mumkin';
+        audioFileName.innerText = audio.dataset.importedMinusovka === 'true'
+          ? (audio.dataset.importedName || 'Minusovka tayyor — ijro etish mumkin')
+          : (audioInput.files?.[0]?.name || 'Media tayyor — ijro etish mumkin');
       }
     });
     
