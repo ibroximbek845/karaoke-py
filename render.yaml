@@ -1,0 +1,10 @@
+services:
+  - type: web
+    name: lyriq-vocal-engine
+    runtime: docker
+    plan: 2c-4g
+    region: frankfurt
+    dockerContext: ./vocal-engine
+    dockerfilePath: ./vocal-engine/Dockerfile
+    healthCheckPath: /health
+    autoDeploy: true
