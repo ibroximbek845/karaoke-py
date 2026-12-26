@@ -57,6 +57,23 @@
       transform: scale(0.99);
       text-shadow: none !important;
     }
+    .lyric-countdown {
+      flex: 0 0 48px;
+      height: 48px;
+      align-items: center;
+      justify-content: center;
+      color: #ffffff;
+      font-size: 30px;
+      font-weight: 900;
+      line-height: 1;
+      text-align: center;
+      text-shadow: 0 3px 22px rgba(255,255,255,0.22);
+      animation: lyric-countdown-in 0.22s ease-out;
+    }
+    @keyframes lyric-countdown-in {
+      from { opacity: 0; transform: translateY(5px) scale(0.94); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
   </style>
 </head>
 <body class="pb-36">
@@ -241,6 +258,7 @@
           <span class="text-emerald-300 text-lg pr-1">♫</span>
         </div>
         <div id="lyricsViewport" class="lyrics-viewport z-10 my-auto flex flex-col justify-start pt-2">
+          <div id="previewCountdown" class="lyric-countdown hidden" aria-hidden="true"></div>
           <div id="previewLyricsContainer" class="lyrics-container text-left font-montserrat font-black px-2">
             <div class="lyric-row lyric-active text-lg">Satrlarni sinxronlang...</div>
           </div>
@@ -346,6 +364,7 @@
     const prevArtist = document.getElementById('prevArtist');
     const previewCard = document.getElementById('previewCard');
     const lyricsViewport = document.getElementById('lyricsViewport');
+    const previewCountdown = document.getElementById('previewCountdown');
     const previewLyricsContainer = document.getElementById('previewLyricsContainer');
     const prevProgressLine = document.getElementById('prevProgressLine');
     const bgOverlay = document.getElementById('bgOverlay');
@@ -626,7 +645,27 @@
     }
 
     function updatePreviewScroll(currTime) {
-      if (lyrics.length === 0) return;
+      if (lyrics.length === 0) {
+        previewCountdown.classList.add('hidden');
+        previewLyricsContainer.style.visibility = 'visible';
+        return;
+      }
+
+      const firstLineTime = lyrics[0].time === null ? NaN : Number(lyrics[0].time);
+      const countdownActive = Number.isFinite(firstLineTime) &&
+        firstLineTime > currTime &&
+        currTime >= Math.max(0, firstLineTime - 3);
+
+      if (countdownActive) {
+        previewCountdown.textContent = String(Math.min(3, Math.ceil(firstLineTime - currTime)));
+        previewCountdown.classList.remove('hidden');
+        previewLyricsContainer.style.visibility = 'hidden';
+        return;
+      }
+
+      previewCountdown.classList.add('hidden');
+      previewLyricsContainer.style.visibility = 'visible';
+
       let curIdx = -1;
       for (let i = 0; i < lyrics.length; i++) {
         if (lyrics[i].time !== null && currTime >= lyrics[i].time) curIdx = i;
@@ -1037,6 +1076,15 @@
         // oldingi satr yuqorida, keyingi satrlar pastda ko'rinadi.
         // Faqat ko'rinayotgan besh qator bitta pog'ona silliq almashadi.
         const lyricCenterY = (lyricClipTop + lyricClipBottom) / 2;
+        const firstLyricTime = lyrics.length && lyrics[0].time !== null
+          ? Number(lyrics[0].time)
+          : NaN;
+        const countdownActive = Number.isFinite(firstLyricTime) &&
+          firstLyricTime > audio.currentTime &&
+          audio.currentTime >= Math.max(0, firstLyricTime - 3);
+        const countdownNumber = countdownActive
+          ? Math.min(3, Math.ceil(firstLyricTime - audio.currentTime))
+          : 0;
         const drawLyric = (idx, centerY, opacity, blur) => {
           if (idx < 0 || idx >= lyrics.length || opacity <= 0.001) return;
           const lines = lyricLayouts[idx];
@@ -1062,8 +1110,19 @@
           ((lyricClipBottom - lyricClipTop) / lyricRowSpacing - 1) / 2
         ) + 1);
         const visibleHalfRange = Math.floor(visibleRowCount / 2);
-        for (let offset = -visibleHalfRange; offset <= visibleHalfRange; offset++) {
-          const idx = curIdx + offset;
+        if (countdownActive) {
+          ctx.save();
+          ctx.font = "900 112px Arial, Helvetica, sans-serif";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillStyle = "#ffffff";
+          ctx.shadowColor = "rgba(255,255,255,0.22)";
+          ctx.shadowBlur = 24;
+          ctx.fillText(String(countdownNumber), 540, lyricCenterY - lyricRowSpacing * 0.65);
+          ctx.restore();
+        } else {
+          for (let offset = -visibleHalfRange; offset <= visibleHalfRange; offset++) {
+            const idx = curIdx + offset;
 
           // Pastdagi satr birinchi ko'tariladi, undan keyingilari yuqoriga qarab
           // kichik kechikish bilan ergashadi. Har biri o'z animatsiyasini bajaradi.
@@ -1081,7 +1140,8 @@
           else if (offset < 0) opacity = Math.max(0.18, 0.42 - distance * 0.08);
           else opacity = Math.max(0.22, 0.52 - distance * 0.10);
           const blur = 0;
-          drawLyric(idx, slotY, opacity, blur);
+            drawLyric(idx, slotY, opacity, blur);
+          }
         }
         ctx.restore();
 
